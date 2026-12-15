@@ -252,10 +252,3 @@ Seluruh endpoint selain autentikasi membaca header `X-Workspace-Id` atau cookie 
 * **Video Demonstrasi End-to-End:** Menampilkan secara berurutan alur pengguna inti dari awal hingga selesai, eksekusi agen AI nyata (*tool calling*, kueri database, pembuatan PDF), serta titik kendali manusia (*Human-in-the-Loop*) sebelum pengiriman *Sandbox Webhook* dieksekusi.
 * **Kesiapan Demo & Voting Publik:** Tautan aplikasi aktif tanpa hambatan otorisasi untuk *smoke test* juri, babak Final (17 Januari 2027), dan periode Voting Juara Favorit hingga 19 Januari 2027.
 
-### Roadmap 12 Bulan (Menuju Full 12-Agent Agency OS)
-* **Fase 1 (Bulan 1–2 / MVP Lomba):** Fondasi Central CRM, 14 halaman SaaS, *1-Click Auth & Workspace*, Multi-Provider BYOK, *Mini CEO Orchestrator*, *Prospect & Auditor Agent*, *Solution & Proposal PDF Agent*, serta *Outreach Agent + Human Approval Gate*.
-* **Fase 2 (Bulan 3–4):** Integrasi data tempat usaha resmi (Google Places API), pengiriman email terverifikasi (SPF/DKIM), dan manajemen langganan komersial (*payment gateway*).
-* **Fase 3 (Bulan 5–6):** Penambahan *Follow-up Agent* otomatis (H+3/H+7) dan *Sales Qualification Agent* untuk menangani balasan prospek serta penjadwalan *meeting*.
-* **Fase 4 (Bulan 7–8):** Ekspansi Divisi Branding (*Branding Agent*, *Content Agent*, dan *Competitor Agent* untuk memantau harga pasar agensi).
-* **Fase 5 (Bulan 9–10):** Ekspansi Divisi Business Intelligence (*Analytics Agent*, *Reputation Agent*, dan *Finance/Invoice Agent*).
-* **Fase 6 (Bulan 11–12):** Orkestrasi otonom lintas 3 divisi (*Sales*, *Branding*, *Business Intelligence*) yang dikendalikan penuh oleh *CEO Agent* dari satu dasbor target pendapatan bulanan.
