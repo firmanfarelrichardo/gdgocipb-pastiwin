@@ -1,1 +1,0 @@
-# gdgocipb-pastiwin

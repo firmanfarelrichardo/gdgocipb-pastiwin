@@ -1,227 +1,195 @@
-# Product Requirements Document (PRD): AI Agency OS (v1.2)
+# Product Requirements Document (PRD): TemuinRekan (v1.0)
 
 | Atribut | Detail |
 | :--- | :--- |
-| **Nama Produk** | AI Agency OS — Sistem Operasi Multi-Agen untuk Pekerja Lepas & Agensi Mikro |
-| **Versi & Status** | **v1.2 (Production-Grade & Judge-Accessible Edition)** — Siap Eksekusi Sprint |
-| **Ringkasan Produk** | Platform SaaS operasional berbasis *multi-agent AI* (1 Orchestrator + 3 Core Agent) di atas satu Central CRM yang membantu *freelancer* dan agensi mikro mencari prospek UMKM, mengaudit celah digital, menghasilkan Proposal PDF bermerek agensi, dan menyusun draf *outreach* dengan gerbang persetujuan manusia (*Human Approval Gate*). |
-| **Target Pengguna** | **Solo Freelancer & Micro-Agency Pengembang Web/Perangkat Lunak Indonesia** (1–5 orang) yang membidik klien UMKM lokal. |
-| **Tech Stack Final** | **Frontend:** React (Vite, TypeScript, Tailwind CSS, shadcn/ui) · **Backend:** Express (Node.js, TypeScript) · **Database, Auth & Storage:** Supabase (PostgreSQL, Auth, Storage) · **Validasi & PDF:** Zod, `@react-pdf/renderer` · **AI Engine:** DeepSeek API (`deepseek-chat`, `deepseek-reasoner`) + Fallback Gemini API (`gemini-2.5-flash`). |
-| **Model Akses** | **Dual-Mode Access:** Pengalaman SaaS siap produksi (autentikasi pengguna, profil branding agensi, manajemen paket/kuota, opsi BYOK) yang dipadukan dengan akses penuh tanpa hambatan bagi dewan juri (*1-Click Judge Login*, tanpa *paywall*, isolasi sesi `workspace_id`, dan data awal siap uji). |
-| **Target Lomba** | Tech League 2026 — Cabang *Software Development* (Deadline Preliminary & *Code Freeze*: 6 Januari 2027 pukul 23.59 WIB; Babak Final: 17 Januari 2027; Tautan aktif minimal hingga 19 Januari 2027 pukul 23.59 WIB dan target internal tim hingga 30 Januari 2027). |
+| **Nama Produk** | **TemuinRekan** — Sistem Operasi Multi-Agen B2B untuk Pencarian, Kualifikasi, dan Penawaran Mitra Bisnis |
+| **Versi & Status** | **v1.0 (Competition-Ready Edition — Tech League 2026)** — Siap Eksekusi Sprint |
+| **Ringkasan Produk** | Aplikasi web berbasis *multi-agent AI* (1 Orchestrator + 3 Core Agent) di atas satu Central CRM yang membantu pelaku bisnis mencari calon mitra B2B secara terarah melalui Google Places API (New), menilai kelayakan mitra berdasarkan **Rubrik Kualifikasi Dinamis** sesuai perintah pengguna, menyiapkan dokumen kerja sama (unggah PDF jadi, pengisian otomatis template `.docx`, atau pembuatan Proposal PDF via AI), dan mengirim penawaran massal secara aman melalui **Batch Human Approval Gate**. |
+| **Target Pengguna** | **Pelaku Bisnis B2B di Indonesia** (pemilik usaha seperti Apotek mencari Pabrik Obat/PBF, pemilik F&B mencari *supplier* bahan baku/kemasan, distributor mencari mitra ritel, hingga *Solo Developer* / Agensi Mikro mencari klien UMKM). |
+| **Tech Stack Final** | **Frontend:** React (Vite, TypeScript, Tailwind CSS, shadcn/ui) · **Backend:** Express (Node.js, TypeScript) · **Database, Auth & Storage:** Supabase (PostgreSQL, Auth, Storage) · **Data Bisnis:** Google Places API (New) + Fallback *Simulated Directory* · **Dokumen & Validasi:** Zod, `docxtemplater` + `pizzip`, `@react-pdf/renderer`, `pdf-parse` · **AI Engine Default:** DeepSeek API (`deepseek-chat`, `deepseek-reasoner`) + Fallback Gemini API (`gemini-2.5-flash`) · **BYOK Support:** OpenAI, Google Gemini, Anthropic, DeepSeek, OpenRouter. |
+| **Fokus Pengembangan** | **Menang Lomba Tech League 2026 (Cabang Software Development — GDGoC IPB University):** Seluruh fitur dirancang untuk memaksimalkan nilai pada rubrik penjurian, *smoke test* mandiri, dan *live demo* Final tanpa hambatan otorisasi. |
+| **Tenggat Kunci** | **Preliminary & *Code Freeze*:** 6 Januari 2027 pukul 23.59 WIB · **Tahap Final:** 17 Januari 2027 · **Masa Aktif Aplikasi:** Minimal hingga 19 Januari 2027 pukul 23.59 WIB (target tim: 30 Januari 2027). |
 
 ---
 
-## 1. Problem Statement & Tujuan Produk
+## 1. Ketentuan Lomba Tech League 2026 (Acuan Wajib Sistem)
+
+Seluruh keputusan arsitektur dan fitur pada **TemuinRekan** dikunci untuk memenuhi syarat mutlak **Tech League 2026 — Cabang Software Development** (Google Developer Group on Campus IPB University):
+
+1. **Bentuk Produk & Kualitas Teknis:**
+   * Wajib berupa aplikasi web (*browser-based*) interaktif utuh yang memiliki antarmuka pengguna dan logika *backend* (bukan sekadar model AI mentah, *command-line prompt*, atau gambar rancangan statis).
+   * Pada Tahap Final wajib berjalan sebagai *working software* tanpa *error* fatal.
+   * Tidak menggunakan platform *no-code* (seperti Bubble/FlutterFlow) untuk membangun arsitektur inti.
+2. **Kriteria Wajib Agen AI (*Agentic AI*):**
+   * **Beyond Text Generation:** Agen AI menghasilkan aksi nyata (kueri API Google Places, baca/tulis database CRM, pengisian template `.docx` / render Proposal PDF, dan pemicu pengiriman *Sandbox Webhook*).
+   * **Tool Calling & Action Execution:** Alur kerja otonom berbasis pemanggilan fungsi terstruktur (*tool calling*).
+   * **Reasoning & Task Decomposition:** Agen memecah 1 perintah bisnis tingkat tinggi menjadi sub-tugas terstruktur sekaligus menyusun rubrik kualifikasi dinamis.
+   * **Human-in-the-Loop (HITL):** Batas kendali manusia yang tegas—tidak ada pesan eksternal yang terkirim sebelum disetujui eksplisit oleh pengguna.
+3. **Ketentuan Repositori Kode & Aplikasi Berjalan (*Smoke Test*):**
+   * Repositori kode (GitHub/GitLab) wajib berstatus **publik (*public repository*)** agar dapat ditinjau dewan juri tanpa kendala otorisasi.
+   * Berkas `README.md` wajib memuat **9 bagian lengkap**: (1) *project header*, (2) *key features*, (3) *tech stack*, (4) *system prerequisites*, (5) *environment variables*, (6) *getting started*, (7) *usage example*, (8) *demo credentials*, serta (9) *license & acknowledgments*.
+   * Aplikasi wajib sudah di-*deploy* secara *live* dan dapat diuji mandiri oleh juri (*smoke test*) dengan isolasi sesi agar antar-juri tidak saling menimpa data.
+4. **Jadwal & Berkas Pengumpulan Preliminary:**
+   * Periode pengerjaan: **7 Desember 2026 s.d. 6 Januari 2027 pukul 23.59 WIB** (sistem Dashboard Peserta mengunci unggahan secara otomatis pada batas waktu tersebut).
+   * Kelengkapan wajib di Dashboard Peserta: Tautan Aplikasi Berjalan, Repositori Publik, Proposal Teknis, Poster Karya, dan Video Demonstrasi *end-to-end*.
+   * Seluruh kode dikunci (*code freeze*) setelah 6 Januari 2027 pukul 23.59 WIB; versi yang sama digunakan untuk *smoke test*, Babak Final (17 Januari 2027), dan periode *voting* hingga 19 Januari 2027.
+
+---
+
+## 2. Problem Statement & Tujuan Produk
 
 ### Problem Statement
-*Solo freelancer* dan agensi mikro pengembang perangkat lunak di Indonesia harus merangkap peran sebagai *sales*, analis bisnis, penulis proposal, sekaligus eksekutor teknis. Proses akuisisi klien UMKM secara manual—mulai dari mencari bisnis yang membutuhkan digitalisasi, mengecek kekurangan situs web/media sosial, menyusun proposal penawaran harga, hingga menulis pesan WhatsApp/Email—menyita banyak jam kerja non-produktif. Sebaliknya, penggunaan alat *AI outreach* yang berjalan otonom penuh tanpa validasi manusia menghasilkan pesan kaku menyerupai *spam* dan berisiko merusak reputasi profesional *freelancer*.
+Pelaku bisnis di Indonesia—baik pemilik Apotek yang mencari Pabrik Obat/PBF di daerahnya, pemilik Kafe yang mencari pemasok bahan baku lokal, maupun *Solo Developer* yang mencari klien UMKM—menghabiskan banyak waktu mencari kandidat mitra satu per satu di Google Maps, memverifikasi apakah bisnis tersebut masih aktif dan sesuai kriteria, menyesuaikan isi dokumen penawaran/kerja sama untuk tiap perusahaan, lalu mengirim pesan penawaran satu per satu. Di sisi lain, alat *outreach* AI otomatis penuh berisiko mengirim pesan generik ke target yang salah (misalnya toko eceran alih-alih pabrik) dan merusak reputasi bisnis pengirim.
 
 ### Tujuan Produk
-1. **Menghadirkan Sistem Operasional Agensi Skala Produksi:** Menyatukan manajemen prospek (CRM), audit digital, pembuatan Proposal PDF bermerek, pengiriman pesan, dan kontrol paket/kuota dalam satu platform web utuh yang teruji stabilitas, skalabilitas, dan keamanan datanya.
-2. **Memangkas Waktu Akuisisi Klien:** Mempercepat proses dari perintah target hingga draf penawaran dan Proposal PDF siap tinjau menjadi **< 45 detik** untuk eksekusi *AI pipeline* (dan **< 3 menit** untuk total alur kerja pengguna termasuk tinjauan manusia).
-3. **Menegakkan Kendali Manusia (*Human-in-the-Loop*):** Mengunci seluruh aksi eksternal (pengiriman pesan dan penawaran harga) di *Human Approval Gate* hingga pengguna menyetujui, mengedit, atau meminta revisi kepada agen AI.
-4. **Menjamin Akses Penuh dan Tanpa Hambatan bagi Dewan Juri:** Memastikan seluruh fitur inti maupun fitur pendukung produksi dapat diuji seutuhnya oleh juri tanpa terhalang registrasi rumit, *paywall*, maupun bentrok data antar-penguji.
+1. **Otomatisasi Pencarian & Kualifikasi Mitra B2B Lintas Industri:** Mengubah satu perintah bahasa alami menjadi pencarian nyata via Google Places API (New) dan penyaringan berbasis **Rubrik Kualifikasi Dinamis** yang menyesuaikan syarat unik tiap pengguna.
+2. **Personalisasi Dokumen Kerja Sama Multi-Mode:** Mendukung unggah dokumen PDF jadi, pengisian otomatis data mitra ke dalam template `.docx` milik pengguna, maupun pembuatan Proposal PDF otomatis dari nol oleh AI.
+3. **Pengiriman Massal yang Tetap Aman (*Batch Human-in-the-Loop*):** Memungkinkan pengguna meninjau, mengedit, menolak untuk direvisi, atau menyetujui dan mengirim penawaran ke beberapa calon mitra terpilih sekaligus dengan satu klik setelah verifikasi manusia.
+4. **Pengalaman SaaS Lengkap yang Ramah Juri:** Menyajikan tampilan antarmuka 14 halaman setara produk SaaS komersial—termasuk **Mode Uji Pembayaran Sandbox** dan **BYOK (*Bring Your Own Key*)**—namun tetap dapat dieksplorasi 100% oleh juri melalui *1-Click Judge Login* tanpa hambatan.
 
 ---
 
-## 2. Target Pengguna & User Stories
+## 3. Target Pengguna & User Stories
 
-### Persona Utama (Pengguna Produksi)
-* **Nama Persona:** Andi (Solo Freelancer Web/Software Developer, Indonesia).
-* **Konteks Penggunaan:** Bekerja mandiri dari peramban web (*browser*), membidik UMKM lokal (klinik, F&B, bengkel/jasa, ritel) dengan nilai proyek Rp 1,5 juta – Rp 14 juta. Membutuhkan alur kerja cepat dari riset hingga pengiriman proposal beridentitas agensinya sendiri tanpa berlangganan 4–5 SaaS terpisah.
+### Persona Utama (B2B Multi-Skenario)
+* **Persona A — Pemilik Bisnis Pencari Pemasok/Mitra (Contoh: Pemilik Apotek di Lampung):** Ingin mencari pabrik obat atau Pedagang Besar Farmasi (PBF) resmi yang masih aktif di wilayah Lampung, sudah memiliki draf surat permohonan kerja sama/template `.docx`, dan ingin mengirim penawaran ke beberapa pabrik terverifikasi sekaligus.
+* **Persona B — Penyedia Jasa B2B (*Solo Developer* / Agensi Mikro):** Ingin mencari UMKM (Klinik, F&B, Bengkel, Ritel) yang belum optimal secara digital, mengaudit celahnya, lalu membuatkan Proposal PDF penawaran jasa dari nol oleh AI.
 
-### User Stories (Mencakup Pengguna Produksi & Dewan Juri)
-* **US-01 (Akses Cepat & Produksi):** Sebagai pengguna reguler maupun dewan juri, saya ingin bisa mendaftar/masuk menggunakan akun standar **atau** masuk seketika melalui tombol *1-Click Judge / Demo Login* tanpa hambatan otorisasi, dengan seluruh fitur utama langsung terbuka.
-* **US-02 (Identitas Agensi di Proposal):** Sebagai *freelancer*, saya ingin mengatur nama agensi, nama pengirim, nomor kontak, dan spesialisasi layanan saya, agar setiap Proposal PDF yang dibuat agen otomatis menampilkan identitas bisnis saya layaknya produk komersial.
-* **US-03 (Orkestrasi Multi-Agen):** Sebagai pengguna, saya ingin mengetikkan satu perintah tujuan bisnis (atau memilih *preset demo*), agar sistem secara otomatis memecah tugas (*task decomposition*) dan menjalankan riset prospek secara terstruktur.
-* **US-04 (Audit Deterministik & Penyaringan):** Sebagai *freelancer*, saya ingin sistem mengaudit sinyal digital prospek UMKM secara konsisten dan menyaring prospek yang memenuhi ambang peluang (`lead_score >= 65`), agar waktu dan kuota AI hanya dipakai untuk prospek potensial.
-* **US-05 (Proposal PDF Otomatis):** Sebagai *freelancer*, saya ingin sistem menghasilkan dokumen Proposal PDF berisi temuan masalah berbasis bukti, solusi teknis, dan 3 pilihan paket harga yang terukur untuk setiap prospek tervalidasi.
-* **US-06 (Human Approval Gate & Revisi):** Sebagai pengguna, saya ingin meninjau, mengedit pesan/harga, lalu menekan *Approve & Send* atau *Reject & Regenerate* sebelum pesan dikirim, sehingga tidak ada komunikasi eksternal yang keluar tanpa persetujuan saya.
-* **US-07 (Transparansi & Pengujian Non-Hardcode):** Sebagai juri penilai, saya ingin melihat jejak penalaran dan *tool calling* agen secara langsung (*Live Execution Trace*), menguji input prospek kustom, serta memverifikasi hasil pengiriman di *Sandbox Inbox* (atau mengirim uji coba ke email saya sendiri).
-
----
-
-## 3. Strategi Dual-Mode: Siap Produksi & Terbuka Penuh untuk Juri
-
-Agar sistem terasa seperti produk SaaS matang saat dipresentasikan namun tetap bebas hambatan saat diuji mandiri oleh juri (*smoke test* & *live demo*), PRD menetapkan empat mekanisme berikut:
-
-1. **Autentikasi Ganda (*Standard Auth + 1-Click Judge Access*):**
-   * Mendukung registrasi/login email & kata sandi nyata melalui Supabase Auth bagi pengguna produksi.
-   * Menyediakan tombol **Masuk sebagai Juri / Demo (1-Click)** di halaman utama serta kredensial akun demo standar pada `README.md` yang langsung menginisialisasi `workspace_id` terisolasi berisi data contoh siap pakai.
-2. **Paket Langganan & Kuota Terbuka (*Zero Paywall*):**
-   * Di menu *Pengaturan Agensi & Paket*, sistem menampilkan struktur tingkatan layanan komersial (*Starter Gratis*, *Pro Solo*, dan *Agency Plan*) beserta indikator pemakaian kuota agar model bisnis terlihat nyata.
-   * Khusus sesi juri dan selama masa kompetisi, akun secara otomatis berada pada status **Pro Solo — Full Access** dengan seluruh fitur terbuka penuh dan tombol *Simulasi Ganti Paket* (tanpa integrasi *payment gateway* bank agar juri tidak terblokir *paywall*).
-3. **Kunci API Sistem Bawaan + Opsi *Bring Your Own Key* (BYOK):**
-   * Kunci API LLM milik sistem sudah terpasang aman di server sehingga juri dapat langsung menjalankan agen tanpa konfigurasi apa pun.
-   * Tersedia kolom opsional **Gunakan API Key Sendiri (BYOK)** di halaman pengaturan sebagai fitur produksi bagi *freelancer* yang ingin memakai kuota API pribadinya tanpa batas harian sistem.
-4. **Kanal Pengiriman Ganda (*Sandbox Inbox Default + Real Test Email*):**
-   * Secara bawaan (*default*), klik *Approve & Send* mengirimkan muatan ke **Sandbox Webhook & Sandbox Inbox** di dalam aplikasi sehingga aman untuk pengujian massal tanpa mengirim *spam* ke pihak luar.
-   * Tersedia opsi pengiriman uji nyata ke **alamat email pengguna/juri sendiri** (jika diisi pada profil agensi) serta pratinjau tautan **Click-to-WhatsApp (`wa.me`)** untuk membuktikan kesiapan integrasi kanal komunikasi produksi.
+### User Stories (Prioritas Lomba)
+* **US-01 (Akses Juri & Sandbox Payment):** Sebagai juri penilai, saya ingin masuk lewat tombol *1-Click Judge Login* dan dapat mencoba simulasi *checkout* pada **Mode Uji Pembayaran Sandbox** hingga seluruh akses/paket terbuka penuh layaknya SaaS berbayar.
+* **US-02 (Pencarian & Rubrik Kualifikasi Dinamis):** Sebagai pengguna B2B, saya ingin mengetikkan target bisnis, wilayah, dan syarat kelayakan di *prompt* (misal: *"Cari pabrik obat/PBF aktif di Lampung, rating >= 4.0, punya kontak kantor"*), agar *Orchestrator* otomatis menyusun rubrik berbobot (100 poin) tanpa saya harus mengatur rumus manual.
+* **US-03 (Evaluasi Berbasis Bukti):** Sebagai pengguna, saya ingin setiap calon mitra dinilai berdasarkan data Google Places API (status operasional, kategori, rating, ulasan, kontak) disertai alasan bukti (*evidence*), sehingga saya tahu persis mengapa suatu bisnis lolos atau digugurkan.
+* **US-04 (Dokumen Kerja Sama 3 Mode):** Sebagai pengguna, saya ingin memilih salah satu dari 3 mode dokumen: (1) unggah PDF jadi sebagai lampiran, (2) unggah template `.docx` agar AI otomatis mengisi data spesifik tiap mitra, atau (3) minta AI membuatkan Proposal PDF dari nol.
+* **US-05 (Batch Approval & Revisi):** Sebagai pemilik bisnis, saya ingin meninjau seluruh draf pesan & dokumen di *Human Approval Gate*, mengedit atau menekan *Reject & Regenerate* jika kurang tepat, lalu mencentang beberapa mitra sekaligus untuk menekan **Approve & Kirim Terpilih**.
+* **US-06 (Transparansi Trace & BYOK):** Sebagai juri atau *power user*, saya ingin memantau *Live Execution Trace* (SSE), menguji *Replay Trace*, serta dapat memasukkan API Key & model AI pribadi (BYOK) di halaman pengaturan.
 
 ---
 
-## 4. Cakupan Fitur (In-Scope) & Batasan (Out-of-Scope)
+## 4. Mekanisme Inti: Rubrik Kualifikasi Dinamis & 3 Mode Dokumen
 
-### In-Scope (Wajib Selesai Sebelum *Code Freeze* 6 Januari 2027)
-* **Arsitektur Multi-Agen:** 1 *Mini CEO Orchestrator* + 3 *Core Specialist Agent* (*Prospect & Auditor Agent*, *Solution & Proposal Agent*, *Outreach Agent*) dengan 7 fungsi *tool calling* terstruktur (`plan_subtasks`, `search_business_directory`, `audit_digital_signals`, `upsert_lead_crm`, `generate_solution_proposal`, `render_proposal_pdf`, dan `enqueue_approval_gate`).
-* **Central CRM (5 Tabel PostgreSQL/Supabase):** `workspaces`, `leads`, `proposals`, `outreach_queue`, dan `agent_runs` dengan isolasi sesi per `workspace_id`.
-* **4 Halaman Utama Aplikasi Web (React):**
-  1. **Command Center (Pusat Komando):** Input *goal prompt* bebas, *1-Click Demo Preset*, form singkat *Custom Lead Input* (untuk uji prospek baru di luar dataset), panel *Live Execution Trace* (*real-time* via SSE), meteran token/biaya, dan tombol *Replay Trace*.
-  2. **Central CRM & Pipeline:** Daftar seluruh prospek lintas industri, skor peluang (`lead_score`) beserta rincian poin audit, filter status pipeline, serta pratinjau & unduh Proposal PDF.
-  3. **Human Approval Gate & Sandbox Inbox:** Antrean draf berstatus `PENDING_APPROVAL`, pratinjau Proposal PDF, editor pesan & paket harga, tombol *Approve & Send* maupun *Reject & Regenerate*, serta tab *Sandbox Inbox* yang mencatat log pengiriman nyata.
-  4. **Agency Profile & Plan Settings:** Pengaturan identitas agensi (nama agensi, pemilik, kontak, spesialisasi—yang otomatis tercetak pada header/footer Proposal PDF), status paket & kuota (*Pro Solo Full Access*), input opsional BYOK, serta alamat email uji coba.
-* **Top Bar Global:** Menampilkan indikator `workspace_id` aktif, status paket, dan tombol **Reset Data Demo** untuk mengembalikan kondisi awal dalam 1 klik.
-* **Simulated Business Directory:** Dataset 30–40 UMKM sintetis realistis lintas 4 niche (Klinik Gigi, F&B/Kafe, Bengkel/Jasa Lokal, Ritel/Showroom) untuk menjamin keamanan dan privasi data.
+### A. Dynamic Qualification Rubric (Penilaian Kelayakan Adaptif)
+Karena syarat kelayakan antar-industri B2B sangat beragam (contoh: Apotek membutuhkan pabrik yang *sudah mapan dan aktif*, sedangkan *Developer* mencari UMKM yang *belum punya website*), sistem menggunakan pola **Dynamic Qualification Rubric**:
 
-### Out-of-Scope (Masuk Roadmap Pasca-Kompetisi)
-* Pemrosesan transaksi pembayaran uang asli via *payment gateway* (Midtrans/Xendit).
-* Pengiriman *cold blast* otomatis ke nomor WhatsApp bisnis eksternal atau email pihak ketiga secara massal (dibatasi ke *Sandbox Inbox* dan email uji milik pengguna sendiri demi kepatuhan anti-*spam*).
-* *Web scraping* langsung ke Google Maps atau Instagram secara *real-time* (diganti *Simulated Business Directory API* + input prospek kustom agar bebas blokir CAPTCHA saat demo).
-* Agen divisi lanjutan seperti *Follow-up Scheduler Agent*, *Sales Reply Agent*, *Branding Content Agent*, dan *Business Intelligence Agent* (dijelaskan pada Peta Jalan/Roadmap 12 Bulan).
+1. **Penyusunan Rubrik Otomatis oleh Orchestrator:** Berdasarkan *goal prompt* pengguna, *Orchestrator Agent* menghasilkan JSON rubrik terstruktur yang terdiri atas:
+   * **`hard_filters` (Syarat Mutlak):** Kriteria gugur langsung jika tidak terpenuhi (contoh: `business_status === 'OPERATIONAL'`, wajib berada di wilayah target).
+   * **`weighted_criteria` (Kriteria Berbobot, Total = 100 Poin):** 3–5 indikator yang bobotnya dijamin berjumlah 100 oleh validasi backend (contoh skenario Apotek → Pabrik Obat: *Kesesuaian Bidang Pabrik/PBF = 35*, *Status Aktif & Reputasi Ulasan = 25*, *Kelengkapan Kontak Resmi B2B = 25*, *Kedekatan Wilayah Lampung = 15*).
+2. **Evaluasi Hibrida (Tier 0 Deterministik + Auditor Agent):**
+   * **Tier 0 (Backend, $0):** Mengecek syarat objektif/numerik dari respons Google Places API (status operasional, nilai rating, jumlah ulasan, ketersediaan telepon/situs web).
+   * **Auditor Agent (LLM):** Mengevaluasi kriteria semantik (misalnya membedakan *"Pabrik Farmasi / Distributor PBF"* vs *"Apotek Eceran"* dari nama, kategori, dan cuplikan ulasan) dan **wajib menyertakan bukti kutipan (`evidence`)** pada tiap kriteria.
+3. **Penjumlahan Skor & Ambang Kelulusan:** Kode backend menjumlahkan seluruh skor kriteria (0–100) secara deterministik agar tidak pernah salah hitung. Ambang kelulusan bawaan adalah **`>= 65`** (*Qualified*), dan pengguna dapat menggeser nilai ambang tersebut (*slider* 50–90) di *Command Center* sesuai tingkat keketatan seleksi yang diinginkan.
+
+### B. Tiga Mode Dokumen Kerja Sama
+Pada halaman *Command Center*, pengguna memilih salah satu mode dokumen sebelum menjalankan agen:
+
+| Mode Dokumen | Format Input | Cara Kerja Agen & Backend | Contoh Kasus Penggunaan |
+| :--- | :--- | :--- | :--- |
+| **Mode 1: Unggah Dokumen Jadi** | `.pdf` (maks. 5 MB) | Backend menyimpan PDF ke Supabase Storage dan mengekstrak teks ringkasannya (`pdf-parse`) agar *Outreach Agent* menulis pesan pengantar yang sesuai isi dokumen, lalu melampirkan tautan PDF tersebut ke semua mitra lolos seleksi. | Pemilik Apotek sudah memiliki berkas Profil Apotek & Surat Permohonan Kerja Sama PDF siap kirim. |
+| **Mode 2: Unggah Template `.docx` (AI Auto-Fill)** | `.docx` dengan variabel *placeholder* (misal `{{nama_mitra}}`, `{{alamat_mitra}}`, `{{alasan_kecocokan}}`, `{{tanggal}}`) | Backend mendeteksi seluruh *placeholder* di file `.docx`; **Document Agent** mengisi nilai tiap variabel secara personal sesuai profil masing-masing calon mitra + instruksi *prompt*; backend merender dokumen hasil via `docxtemplater` + `pizzip` tanpa merusak kop surat/format asli. | Pemilik Apotek atau tim *sales* B2B memiliki draf surat/MoU resmi di Word yang ingin diisi otomatis ke 5 pabrik sekaligus. |
+| **Mode 3: Generate Proposal PDF via AI** | Tanpa file (otomatis dari *prompt* & profil bisnis) | **Document Agent** memetakan temuan audit dan rekomendasi penawaran/paket harga tervalidasi Zod, lalu backend merender dokumen Proposal PDF bermerek bisnis pengirim melalui `@react-pdf/renderer`. | *Solo Developer* / Agensi Mikro menawarkan jasa digitalisasi ke UMKM. |
 
 ---
 
-## 5. Alur Kerja Utama & Engineering Guardrails
+## 5. Arsitektur Antarmuka (14 Halaman SaaS) & Mode Uji Sandbox
 
-### Alur Kerja End-to-End
-1. **Masuk & Inisialisasi Workspace:** Juri menekan tombol *Masuk sebagai Juri (1-Click)* (atau pengguna login dengan akun terdaftar). Sistem membuat/memuat `workspace_id` terisolasi yang sudah berisi profil agensi bawaan dan 3 data contoh awal agar dasbor siap dieksplorasi.
-2. **Perintah Target Bisnis:** Pengguna memilih *preset* cepat, mengetik perintah target bebas di *Command Center*, atau menambahkan 1 prospek fiktif via *Custom Lead Input*.
-3. **Dekomposisi Tugas (Orchestrator):** *Mini CEO Orchestrator* memanggil `plan_subtasks`, memecah tujuan menjadi langkah kerja terurut, dan mengalirkan progresnya ke panel *Live Execution Trace* melalui *Server-Sent Events (SSE)*.
-4. **Riset & Audit Digital (Agent 1):** *Prospect & Auditor Agent* mencari kandidat di direktori bisnis, memanggil `audit_digital_signals`, dan menghitung `lead_score` (0–100) secara deterministik di backend. Prospek dengan skor `< 65` ditandai `DISQUALIFIED`; skor `>= 65` disimpan sebagai `AUDITED` di tabel `leads`.
-5. **Pembuatan Solusi & Proposal PDF (Agent 2):** Untuk setiap prospek `AUDITED`, *Solution & Proposal Agent* memetakan temuan masalah dan 3 paket harga sesuai batas niche, lalu memanggil `render_proposal_pdf` untuk menghasilkan berkas PDF bermerek agensi dan menyimpannya ke Supabase Storage.
-6. **Penyusunan Draf Outreach (Agent 3):** *Outreach Agent* menyusun draf pesan WhatsApp/Email berbahasa Indonesia natural (maks. 80 kata untuk draf WA), menyisipkan tautan unduhan Proposal PDF asli dari database, lalu memanggil `enqueue_approval_gate` dengan status terkunci `PENDING_APPROVAL`.
-7. **Persetujuan Manusia (Approval Gate):** Pengguna meninjau draf pesan dan Proposal PDF, dapat mengedit isi pesan maupun paket rekomendasi, lalu memilih:
-   * **Approve & Send:** Backend memicu pengiriman ke *Sandbox Webhook* (dan opsi email uji pengguna jika diaktifkan), memperbarui status menjadi `APPROVED` -> `SENT`, mengubah status prospek menjadi `CONTACTED`, dan mencatat bukti kirim di tab *Sandbox Inbox*.
-   * **Reject & Regenerate:** Pengguna mengisi alasan penolakan (`rejection_note`). Jika memilih opsi revisi, *Outreach Agent* menulis ulang draf menyesuaikan catatan pengguna (maks. 2 kali revisi) dan mengembalikannya ke antrean `PENDING_APPROVAL`.
+Untuk memberikan kesan produk matang di hadapan dewan juri tanpa menyulitkan pengujian, aplikasi terdiri atas **14 halaman terdedikasi** yang dilengkapi **Mode Uji Pembayaran Sandbox** (pengguna/juri dapat melakukan simulasi *checkout* 1 klik sehingga status akun langsung berubah menjadi paket penuh dan membuka seluruh fitur):
+
+| Halaman & Route | Modul | Tabel / API Utama | Fungsi & Elemen UI Utama |
+| :--- | :--- | :--- | :--- |
+| **1. Landing Page** (`/`) | Publik & Akses | — | Menampilkan proposisi nilai **TemuinRekan**, contoh kasus B2B (Apotek → Pabrik Obat & *Developer* → UMKM), alur 1 Orchestrator + 3 Core Agent, preview *Batch Approval Gate*, paket layanan, dan tombol **Masuk sebagai Juri (1-Click)**. |
+| **2. Login & Register** (`/login`) | Publik & Akses | `POST /api/workspace/auth/login`, `POST /api/workspace/judge-login` | Form registrasi/login email & kata sandi (Supabase Auth), informasi akun demo, serta tombol **1-Click Judge / Demo Login** untuk inisialisasi `workspace_id` terisolasi. |
+| **3. Business Onboarding** (`/onboarding`) | Publik & Akses | `workspaces`, `PATCH /api/workspace/settings` | Wizard 1 langkah (opsional bagi juri) untuk mengisi nama bisnis/perusahaan pengirim (misal *"Apotek Sehat Lampung"*), bidang usaha, pemilik, dan kontak resmi. |
+| **4. Executive Dashboard** (`/dashboard`) | Operasional Inti | `leads`, `proposals`, `outreach_queue`, `agent_runs` | Ringkasan KPI B2B: total calon mitra ditemukan, jumlah mitra lolos kualifikasi, dokumen kerja sama siap kirim, antrean `PENDING_APPROVAL`, mitra `CONTACTED`, serta indikator paket aktif & kuota. |
+| **5. Command Center** (`/command-center`) | Operasional Inti | `POST /api/agents/run`, `GET /api/agents/runs/:id/stream` | Input *goal prompt* bebas, **1-Click Demo Preset** (Preset 1: Apotek cari Pabrik Obat Lampung; Preset 2: Kafe cari Supplier Kopi; Preset 3: *Developer* cari Klinik/UMKM), pemilih **3 Mode Dokumen** (Upload PDF / Upload Template `.docx` / AI Proposal), *slider* ambang skor (default 65), form **Custom Business Input**, serta panel **Live Execution Trace** (SSE) yang menampilkan Rubrik Dinamis secara langsung. |
+| **6. Agent Run History** (`/runs`) | Operasional Inti | `agent_runs` | Daftar riwayat seluruh eksekusi agen lengkap dengan status (`COMPLETED`, `PARTIAL_SUCCESS`), sumber data (`GOOGLE_PLACES` / `SIMULATED_FALLBACK`), sumber model (`SYSTEM` / `BYOK`), durasi, dan estimasi biaya Rupiah. |
+| **7. Run Trace & Replay Detail** (`/runs/:id`) | Operasional Inti | `agent_runs`, `GET /api/agents/runs/:id/replay` | Inspeksi mendalam satu sesi eksekusi: JSON **Dynamic Qualification Rubric** yang dibuat Orchestrator, rincian *task decomposition*, argumen & hasil setiap *tool call*, serta tombol **Replay Trace** (memutar ulang tanpa memanggil LLM). |
+| **8. Central CRM Directory** (`/leads`) | CRM & Mitra | `leads`, `GET /api/leads` | Daftar seluruh calon mitra B2B hasil pencarian, filter status (`QUALIFIED`, `DISQUALIFIED`, `CONTACTED`, `FAILED`), filter rentang skor, sumber data, serta pencarian nama bisnis/wilayah. |
+| **9. Partner Detail & Audit Report** (`/leads/:id`) | CRM & Mitra | `leads`, `proposals`, `outreach_queue` | Halaman detail per calon mitra: data Google Places (status operasional, alamat, rating, ulasan, kontak), rincian penilaian per butir Rubrik Dinamis lengkap dengan **bukti kutipan (`evidence`)**, serta dokumen & draf pesan terkait. |
+| **10. Documents & Proposals Library** (`/documents`) | Dokumen B2B | `proposals` | Galeri seluruh dokumen kerja sama (PDF lampiran, hasil pengisian template `.docx` per mitra, maupun Proposal PDF buatan AI) lengkap dengan tombol unduh. |
+| **11. Document Previewer** (`/documents/:id`) | Dokumen B2B | `proposals`, `GET /api/proposals/:id/file` | Pratinjau dokumen kerja sama/proposal, rincian variabel template `.docx` yang diisi AI (jika Mode 2) atau pemetaan solusi (jika Mode 3), serta tombol unduh berkas. |
+| **12. Batch Human Approval Gate** (`/approvals`) | Persetujuan & Kirim | `outreach_queue`, `PATCH /api/outreach/:id`, `POST /api/outreach/batch-approve`, `/approve`, `/reject` | Antrean draf berstatus `PENDING_APPROVAL` dengan *checkbox* pilih banyak + tombol **Approve & Kirim Terpilih** untuk pengiriman serentak ke beberapa mitra, disertai tampilan *split-screen* untuk meninjau dokumen, mengedit pesan manual, atau menekan **Reject & Regenerate** (maks. 2x revisi). |
+| **13. Sandbox Inbox & Delivery Logs** (`/inbox`) | Persetujuan & Kirim | `outreach_queue`, `GET /api/outreach` | Log bukti pengiriman nyata berstatus `SENT` maupun riwayat `REJECTED`, inspeksi payload pengiriman (`sandbox_payload_json`), status pengiriman ke `test_email` pengguna, serta tombol pratinjau **Click-to-WhatsApp (`wa.me`)**. |
+| **14. Workspace, Billing Sandbox & BYOK** (`/settings`) | Konfigurasi SaaS | `workspaces`, `GET / PATCH /api/workspace/settings`, `POST /api/workspace/sandbox-checkout`, `POST /api/workspace/settings/test-llm` | Terdiri dari 3 tab internal: **(1) Profil Bisnis** (identitas pengirim & `test_email`), **(2) Paket & Mode Uji Pembayaran Sandbox** (simulasi *checkout* 1 klik dari *Starter* ke *Pro/Business* yang langsung membuka seluruh fitur & kuota), serta **(3) API Key & Custom Model / BYOK** (pilih provider, input API Key terenkripsi AES-256-GCM, pilih model *Reasoning* & *Fast*, tombol **Test Connection**). |
+
+### Struktur Navigasi & Top Bar Global
+* **Sidebar Navigasi Utama (4 Grup):** (1) *Workspace:* Dashboard, Command Center, Agent Run History; (2) *CRM & Dokumen:* Central CRM (Mitra), Documents Library; (3) *Outreach & Kontrol:* Batch Approval Gate (dengan *badge* jumlah `PENDING_APPROVAL`), Sandbox Inbox; (4) *Konfigurasi:* Workspace, Billing Sandbox & BYOK.
+* **Top Bar Global Persisten:** Menampilkan indikator `workspace_id` aktif, status paket (*Sandbox Pro Active*), sumber AI (*System AI* / *BYOK*), dan tombol **Reset Data Demo** 1 klik.
+
+---
+
+## 6. Sumber Data Google Places API (New) & Engineering Guardrails
+
+### Strategi Sumber Data Hibrida (Bebas CAPTCHA & Anti-Gagal Demo)
+* **Sumber Utama (*Primary*): Google Places API (New) — Resmi.** Menggunakan kredit gratis 90 hari Google Cloud (`Text Search (New)` & `Place Details`) dengan *field mask* terarah (`displayName`, `formattedAddress`, `businessStatus`, `rating`, `userRatingCount`, `nationalPhoneNumber`, `websiteUri`, `types`, `reviews`). Karena jalur resmi, **0% risiko blokir CAPTCHA**.
+* **Caching di Supabase (`places_cache`):** Hasil pencarian kueri yang sama disimpan sementara (TTL 24 jam) agar hemat kuota saat diuji ulang oleh beberapa juri.
+* **Fallback Otomatis (*Simulated Business Directory*):** Dataset internal 40 bisnis sintetis realistis (mencakup Pabrik Obat/PBF di Lampung, Supplier F&B, Distributor Kemasan, serta Klinik & UMKM) yang aktif otomatis apabila kredit/kuota Google Places terganggu saat *smoke test*.
+* **Kepatuhan Anti-Spam:** Meskipun pencarian memakai data tempat usaha asli dari Google Places API, **pengiriman pesan penawaran selalu dikunci ke Sandbox Inbox** (atau `test_email` milik pengguna/juri sendiri), tidak pernah mengirim *cold blast* otomatis ke bisnis sungguhan.
 
 ### Engineering Guardrails Kritis
-* **FR-01 (4-Tier Hybrid Model Routing):**
-  * *Tier 0 (Deterministik, $0):* Perhitungan `lead_score`, validasi skema JSON (Zod), render file PDF (`@react-pdf/renderer`), injeksi tautan PDF, dan perubahan status *Approval Gate*.
-  * *Tier 1 (Fast Worker):* `deepseek-chat` dengan *Prefix Caching* untuk penyusunan narasi audit dan draf pesan *outreach*.
-  * *Tier 2 (Reasoning):* `deepseek-reasoner` untuk *Mini CEO Orchestrator* dan analisis paket harga *Solution Agent*.
-  * *Tier 3 (Circuit Breaker Fallback):* Pengalihan otomatis ke `gemini-2.5-flash` apabila API utama mengalami batas laju (`429`), galat server (`5xx`), atau latensi melebihi 15 detik.
-* **FR-02 (Strict Evidence Grounding & Rentang Harga Baku):** Setiap poin masalah pada proposal wajib merujuk pada indikator aktual di `digital_signals_json`. Nilai harga pada 3 paket penawaran dikunci dalam rentang baku per niche dan divalidasi ulang oleh Zod sebelum PDF dirender.
-* **FR-03 (Architectural Hard Lock):** Fungsi eksekusi pengiriman pesan (*Sandbox Webhook* / email uji) tidak didaftarkan ke dalam daftar *tools* milik agen AI mana pun; aksi kirim hanya dapat dipicu melalui endpoint HTTP terautentikasi oleh klik manusia pada antarmuka *Approval Gate*.
-* **FR-04 (Idempotency):** Tombol *Approve & Send* dilindungi *optimistic locking* di tingkat database (`WHERE approval_status = 'PENDING_APPROVAL'`) untuk mencegah pengiriman ganda akibat klik berulang.
-* **FR-05 (Isolasi Sesi Multi-Juri):** Seluruh kueri baca/tulis pada tabel `leads`, `proposals`, `outreach_queue`, dan `agent_runs` wajib menyaring berdasarkan `workspace_id` aktif agar pengujian bersamaan oleh beberapa juri tidak saling bertabrakan.
+* **FR-01 (BYOK Override + 4-Tier Hybrid Model Routing):**
+  * *BYOK Override:* Jika `byok_enabled = true`, router menggunakan API Key terdekripsi dan model pilihan pengguna (`byok_reasoning_model` & `byok_fast_model`) melalui *Multi-Provider Adapter*.
+  * *Tier 0 (Deterministik, $0):* Cek *hard filter* & syarat numerik, penjumlahan total skor rubrik (0–100), validasi JSON (Zod), pengisian `.docx` (`docxtemplater`), render PDF (`@react-pdf/renderer`), dan *state machine* Approval Gate.
+  * *Tier 1 (System Fast Worker):* `deepseek-chat` + *Prefix Caching* untuk ekstraksi ringkasan dokumen dan penyusunan draf pesan *outreach*.
+  * *Tier 2 (System Reasoning):* `deepseek-reasoner` untuk *Orchestrator* (pembuatan Rubrik Dinamis & dekomposisi tugas) serta *Auditor/Document Agent*.
+  * *Tier 3 (Circuit Breaker Fallback):* Pengalihan otomatis ke `gemini-2.5-flash` jika DeepSeek mengalami `429`, `5xx`, atau latensi > 15 detik.
+* **FR-02 (Strict Evidence Grounding):** Setiap skor yang diberikan *Auditor Agent* pada butir rubrik wajib menyertakan `evidence` yang merujuk pada data aktual dari Google Places / *Simulated Directory* (dilarang mengarang fakta).
+* **FR-03 (Architectural Hard Lock):** Fungsi pengiriman pesan (*Sandbox Webhook* / `test_email`) tidak didaftarkan sebagai *tool* LLM mana pun; hanya dapat dipicu melalui endpoint HTTP terautentikasi oleh klik manusia di `/approvals`.
+* **FR-04 (Idempotency pada Single & Batch Approval):** Endpoint `/approve` dan `/batch-approve` wajib memakai *optimistic locking* (`WHERE approval_status = 'PENDING_APPROVAL'`) dalam transaksi database agar klik ganda tidak memicu pengiriman berulang.
+* **FR-05 (Isolasi Sesi Multi-Juri):** Seluruh tabel CRM menyaring data berdasarkan `workspace_id` aktif agar pengujian bersamaan oleh beberapa juri tetap terisolasi.
 
 ---
 
-## 6. Struktur Data Central CRM & Logika Deterministik Tier 0
-
-### A. Ringkasan 5 Entitas Database (PostgreSQL / Supabase)
+## 7. Struktur Database (PostgreSQL / Supabase)
 
 | Nama Tabel | Kolom Kunci & Metadata | Peran dalam Sistem |
 | :--- | :--- | :--- |
-| **`workspaces`** | `id`, `user_id` (opsional untuk demo), `agency_name`, `owner_name`, `contact_info`, `test_email`, `plan_tier`, `custom_api_key_encrypted`, `is_demo` | Menyimpan profil branding agensi untuk header/footer Proposal PDF, pengaturan paket & BYOK, serta batas isolasi sesi antar-pengguna/juri. |
-| **`leads`** | `id`, `workspace_id`, `company_name`, `industry`, `city`, `contact_info_json`, `digital_signals_json`, `lead_score`, `score_breakdown_json`, `audit_report_json`, `status`, `is_custom` | Memori utama prospek (Central CRM) dengan *unique constraint* pada `(workspace_id, company_name, city)` untuk mencegah duplikasi entri. |
-| **`proposals`** | `id`, `workspace_id`, `lead_id`, `problems_json`, `solutions_json`, `pricing_tiers_json`, `recommended_tier`, `pdf_url`, `created_at` | Menyimpan hasil pemetaan masalah–solusi, 3 paket penawaran harga tervalidasi, dan URL unduhan berkas PDF di Supabase Storage. |
-| **`outreach_queue`** | `id`, `workspace_id`, `lead_id`, `proposal_id`, `channel`, `draft_message`, `approval_status`, `revision_count`, `rejection_note`, `approved_by`, `sent_at`, `sandbox_payload_json` | Menegakkan *state machine* Human-in-the-Loop (`PENDING_APPROVAL` -> `APPROVED` -> `SENT` atau `REJECTED`) dan menyimpan log *Sandbox Inbox*. |
-| **`agent_runs`** | `id`, `workspace_id`, `goal_prompt`, `subtasks_json`, `tool_trace_json`, `token_usage_json`, `estimated_cost_idr`, `model_used`, `duration_ms`, `status` | Mencatat jejak penalaran, argumen *tool calling*, konsumsi token/biaya, serta data untuk mode *Replay Trace*. |
-
-### B. Rumus Bobot Deterministik `lead_score` (Tier 0, $0 Token)
-Dihitung secara deterministik di kode backend dari `digital_signals_json` dengan skor maksimal **100 poin**:
-
-| Sinyal Digital (`digital_signals_json`) | Kondisi | Bobot | Logika Bisnis |
-| :--- | :--- | :---: | :--- |
-| `has_website` | `false` | **+30** | Kebutuhan digitalisasi paling mendasar bagi UMKM. |
-| `has_online_booking_or_catalog` | `false` | **+25** | Peluang menawarkan fitur transaksional bernilai tinggi. |
-| `has_whatsapp_automation` | `false` | **+15** | Masih membalas pelanggan secara manual, butuh efisiensi funnel. |
-| `social_media_active` | `true` | **+15** | Menandakan bisnis aktif berjualan dan sadar pemasaran. |
-| `google_maps_reviews` | `>= 20` | **+15** | Validasi bisnis sudah memiliki arus kas dan daya beli jasa. |
-
-* **Aturan Gate:** Skor `>= 65` masuk status `AUDITED` dan dilanjutkan ke *Solution & Proposal Agent*. Skor `< 65` ditandai `DISQUALIFIED` dengan rincian poin tersimpan pada `score_breakdown_json`.
-
-### C. Konfigurasi Batas Harga Baku per Niche (FR-02 Grounding)
-Rentang harga berikut dikunci pada konfigurasi sistem dan divalidasi oleh Zod sebelum render Proposal PDF:
-
-| Niche UMKM | Paket Basic (Landing / Profil) | Paket Pro (Booking / Katalog) | Paket Enterprise (Custom + CRM) |
-| :--- | :---: | :---: | :---: |
-| **Klinik Gigi / Kesehatan** | Rp 2,0 jt – Rp 3,0 jt | Rp 4,5 jt – Rp 6,5 jt | Rp 8,0 jt – Rp 12,0 jt |
-| **F&B / Kafe & Resto** | Rp 1,5 jt – Rp 2,5 jt | Rp 3,5 jt – Rp 5,0 jt | Rp 6,5 jt – Rp 9,5 jt |
-| **Bengkel / Jasa Lokal** | Rp 1,5 jt – Rp 2,5 jt | Rp 3,0 jt – Rp 4,5 jt | Rp 6,0 jt – Rp 8,5 jt |
-| **Ritel / Showroom** | Rp 2,0 jt – Rp 3,5 jt | Rp 4,5 jt – Rp 7,0 jt | Rp 8,5 jt – Rp 14,0 jt |
+| **`workspaces`** | `id`, `user_id`, `business_name`, `business_type`, `owner_name`, `contact_info`, `test_email`, `plan_tier`, `sandbox_payment_status`, `byok_enabled`, `byok_provider`, `byok_api_key_encrypted`, `byok_reasoning_model`, `byok_fast_model`, `is_demo` | Menyimpan profil bisnis pengirim, status simulasi pembayaran sandbox, konfigurasi BYOK terenkripsi, dan batas isolasi sesi juri. |
+| **`leads`** | `id`, `workspace_id`, `place_id`, `company_name`, `category`, `city`, `address`, `contact_info_json`, `raw_place_data_json`, `data_source`, `qualification_score`, `rubric_evaluation_json`, `status`, `is_custom` | Memori utama calon mitra B2B dengan *unique constraint* pada `(workspace_id, company_name, city)` dan rincian evaluasi + `evidence` per butir rubrik. |
+| **`proposals`** | `id`, `workspace_id`, `lead_id`, `doc_mode` (`UPLOADED_PDF` / `FILLED_DOCX` / `AI_PDF`), `template_variables_json`, `structured_content_json`, `file_url`, `created_at` | Menyimpan metadata dokumen kerja sama (PDF lampiran, `.docx` hasil pengisian AI, atau Proposal PDF buatan AI) beserta URL file di Supabase Storage. |
+| **`outreach_queue`** | `id`, `workspace_id`, `lead_id`, `proposal_id`, `channel`, `draft_message`, `approval_status`, `revision_count`, `rejection_note`, `approved_by`, `sent_at`, `sandbox_payload_json` | Menegakkan *state machine* HITL (`PENDING_APPROVAL` -> `APPROVED` -> `SENT` / `REJECTED`) dan menyimpan log *Sandbox Inbox*. |
+| **`agent_runs`** | `id`, `workspace_id`, `goal_prompt`, `dynamic_rubric_json`, `score_threshold`, `doc_mode`, `subtasks_json`, `tool_trace_json`, `token_usage_json`, `estimated_cost_idr`, `model_source`, `model_used`, `data_source`, `duration_ms`, `status` | Menyimpan Rubrik Dinamis hasil Orchestrator, jejak *tool calling* untuk *Live Trace* & *Replay Trace*, serta metrik biaya/durasi. |
+| **`places_cache`** | `query_hash`, `query_text`, `results_json`, `expires_at` | Cache respons Google Places API (New) selama 24 jam untuk menghemat kredit dan mempercepat *smoke test* berulang. |
 
 ---
 
-## 7. Daftar Kontrak API Backend (Express REST + SSE)
-
-Seluruh endpoint selain autentikasi membaca header `X-Workspace-Id` atau cookie sesi untuk isolasi data per pengguna/juri:
+## 8. Daftar Kontrak API Backend (Express REST + SSE)
 
 | Method & Endpoint | Fungsi Utama | Catatan Guardrail |
 | :--- | :--- | :--- |
-| `POST /api/workspace/judge-login` | Membuat/mengembalikan `workspace_id` demo unik + *seed* profil agensi & 3 prospek awal. | *1-Click Judge / Demo Login* tanpa registrasi. |
-| `POST /api/workspace/auth/login` | Login akun standar via Supabase Auth untuk pengguna produksi. | Kredensial akun demo juga dicantumkan di `README.md`. |
-| `GET / PATCH /api/workspace/settings` | Membaca & memperbarui profil agensi, paket simulasi, alamat `test_email`, serta kunci BYOK opsional. | Kunci BYOK dienkripsi di server dan tidak dikirim balik dalam bentuk teks polos. |
-| `POST /api/workspace/reset` | Menghapus data transaksi pada `workspace_id` aktif dan mengembalikan kondisi awal. | Terhubung ke tombol *Reset Data Demo* di *top bar*. |
-| `POST /api/agents/run` | Memicu eksekusi *pipeline* secara *asynchronous*; langsung mengembalikan `run_id`. | Validasi *rate limit* IP & kuota harian; membalas `429` dengan opsi *Replay Trace* jika kuota habis. |
-| `GET /api/agents/runs/:id/stream` | Aliran **Server-Sent Events (SSE)** untuk *Live Execution Trace*. | Menghindari *timeout* HTTP dan menampilkan progres agen secara *real-time*. |
+| `POST /api/workspace/judge-login` | Inisialisasi `workspace_id` demo terisolasi + *seed* profil & data contoh. | *1-Click Judge Login* tanpa registrasi. |
+| `POST /api/workspace/auth/login` | Login akun standar via Supabase Auth. | Kredensial demo dicantumkan di `README.md`. |
+| `POST /api/workspace/sandbox-checkout` | Simulasi pembayaran paket (*Starter* -> *Pro / Business*) dalam 1 klik. | Langsung membuka seluruh fitur & kuota tanpa *payment gateway* bank. |
+| `GET / PATCH /api/workspace/settings` | Membaca & mengubah profil bisnis, `test_email`, serta konfigurasi BYOK. | API Key BYOK dienkripsi AES-256-GCM; hanya *masked key* yang dikembalikan ke UI. |
+| `POST /api/workspace/settings/test-llm` | Menguji validitas API Key BYOK dan dukungan output JSON pada model pilihan. | Wajib lolos tes sebelum `byok_enabled` aktif. |
+| `POST /api/workspace/reset` | Mereset data transaksi pada `workspace_id` aktif ke kondisi awal. | Terhubung ke tombol *Reset Data Demo* di *top bar*. |
+| `POST /api/documents/upload` | Mengunggah dokumen jadi (`.pdf`) atau template (`.docx`), lalu mendeteksi daftar `{{placeholder}}` secara otomatis. | Validasi tipe MIME dan batas ukuran maks. 5 MB. |
+| `POST /api/agents/run` | Memicu eksekusi *pipeline* secara *async* (dengan `goalPrompt`, `scoreThreshold`, `docMode`, dan `uploadedDocId` opsional); langsung mengembalikan `run_id`. | Cek *rate limit* IP & kuota harian; balas `429` dengan opsi *Replay Trace* atau BYOK jika habis. |
+| `GET /api/agents/runs/:id/stream` | Aliran **Server-Sent Events (SSE)** untuk *Live Execution Trace* (termasuk Rubrik Dinamis). | Bebas *timeout* HTTP dan menampilkan progres agen secara *real-time*. |
 | `GET /api/agents/runs/:id/replay` | Memutar ulang `tool_trace_json` dari `agent_runs` tanpa memanggil LLM. | Cadangan aman untuk pengunjung publik QR Poster. |
-| `GET /api/leads` | Mengambil daftar prospek CRM + relasi proposal terbaru. | Mendukung filter `status` dan `industry`. |
-| `POST /api/leads/custom` | Memasukkan 1 prospek fiktif kustom dari form UI lalu langsung menjalankannya lewat Agent 1–3. | Bukti langsung saat *live demo* bahwa audit & PDF diproses secara dinamis. |
-| `GET /api/proposals/:id/pdf` | Mengunduh / *preview* file Proposal PDF dari Supabase Storage. | Tautan resmi yang disuntikkan ke draf *outreach*. |
-| `GET /api/outreach` | Mengambil daftar `outreach_queue` (tab *Pending Approval* dan tab *Sandbox Inbox*). | Menampilkan `draft_message`, `pdf_url`, dan `sandbox_payload_json`. |
-| `PATCH /api/outreach/:id` | Menyimpan hasil edit manual draf pesan atau pilihan paket oleh manusia. | Hanya diizinkan jika `approval_status = 'PENDING_APPROVAL'`. |
-| `POST /api/outreach/:id/approve` | Menyetujui draf, memicu *Sandbox Webhook* (serta email uji jika aktif), mengubah status ke `SENT`, dan memperbarui `leads.status = 'CONTACTED'`. | **FR-03 & FR-04:** Hanya via HTTP oleh manusia dengan *optimistic locking*. |
-| `POST /api/outreach/:id/reject` | Menolak draf dengan `rejection_note` wajib. Jika `regenerate: true`, memicu Outreach Agent menulis ulang draf (`revision_count + 1`, maks. 2x). | Membuktikan *feedback loop* kolaborasi manusia-AI. |
+| `GET /api/leads` & `POST /api/leads/custom` | Mengambil daftar mitra CRM & memasukkan 1 bisnis fiktif kustom untuk diuji langsung oleh Agent 1–3. | Bukti saat *live demo* bahwa evaluasi rubrik tidak di-*hardcode*. |
+| `GET /api/proposals/:id/file` | Mengunduh / *preview* dokumen hasil (`.pdf` atau `.docx`) dari Supabase Storage. | Tautan resmi yang disuntikkan ke draf *outreach*. |
+| `GET /api/outreach` & `PATCH /api/outreach/:id` | Mengambil antrean *Approval Gate* / *Sandbox Inbox* dan menyimpan edit manual pesan. | Edit hanya diizinkan saat `approval_status = 'PENDING_APPROVAL'`. |
+| `POST /api/outreach/:id/approve` & `POST /api/outreach/batch-approve` | Menyetujui 1 atau beberapa draf terpilih sekaligus, memicu *Sandbox Webhook* (+ `test_email` jika aktif), dan memperbarui status ke `SENT` & `CONTACTED`. | **FR-03 & FR-04:** Hanya via HTTP oleh manusia dengan *optimistic locking*. |
+| `POST /api/outreach/:id/reject` | Menolak draf dengan `rejection_note` wajib; jika `regenerate: true`, *Outreach Agent* merevisi draf (maks. 2x). | Membuktikan *feedback loop* kolaborasi manusia–AI. |
 
 ---
 
-## 8. Non-Functional Requirements (NFR)
+## 9. Non-Functional Requirements, Edge Cases & Checklist Kemenangan
 
-### Performa
-* **Waktu Eksekusi AI Pipeline:** Pemrosesan 1 *batch* demo (5 prospek) selesai dalam **< 45 detik** menggunakan eksekusi paralel (`Promise.allSettled`, maks. konkurensi 3).
-* **Streaming UI:** Progres tiap agen dikirim secara *real-time* via *Server-Sent Events (SSE)* agar pengguna melihat setiap langkah dekomposisi dan pemanggilan *tool* tanpa layar beku.
-* **Efisiensi Biaya:** Estimasi biaya API tidak melebihi **Rp 500 per siklus** (10 prospek) pada tarif Peak WIB DeepSeek dengan target *cache hit rate* >= 60%.
-
-### Keamanan & Kepatuhan
-* **Proteksi Kunci API:** Seluruh API key sistem dan kredensial Supabase disimpan di *environment variables* server (tidak pernah di-commit ke repositori publik).
-* **Rate Limiting & Token Cap:** Maksimal **10 *agent run* per jam per IP** dan batas kuota harian global **Rp 20.000/hari** selama periode penjurian & voting publik (kecuali sesi yang memakai kunci BYOK sendiri). Jika kuota harian sistem tercapai, pengguna otomatis diarahkan ke mode **Replay Trace**.
-* **Privasi Data:** Data prospek bawaan menggunakan data sintetis/dummy untuk menghindari pelanggaran privasi data pribadi.
-
-### Reliabilitas
-* **Self-Healing JSON:** Validasi ketat output LLM menggunakan Zod; apabila format JSON rusak atau melanggar rentang harga FR-02, sistem melakukan *auto-retry* maksimal 2 kali dengan menyertakan pesan galat validasi.
-* **Ketersediaan Demo:** Aplikasi web dan API di-*deploy* pada server persisten (misalnya Vercel untuk React dan Railway/Cloud Run untuk Express) dan dijaga aktif stabil minimal hingga **19 Januari 2027 pukul 23.59 WIB** (target internal tim: **30 Januari 2027**).
-
----
-
-## 9. Penanganan *Edge Cases*, Metrik Keberhasilan & Risiko Utama
+### Non-Functional Requirements (NFR)
+* **Performa:** Eksekusi *AI pipeline* 1 *batch* (5 calon mitra paralel dengan `Promise.allSettled`, maks. konkurensi 3) selesai dalam **< 45 detik**; total alur kerja pengguna termasuk tinjauan & *batch approve* **< 3 menit**.
+* **Keamanan & Kuota:** API Key sistem & Google Places disimpan di *environment variables* server; API Key BYOK dienkripsi **AES-256-GCM**. *Rate limit* **10 *run*/jam per IP** dan batas biaya sistem **Rp 20.000/hari** (sesi BYOK bebas kuota harian sistem).
+* **Reliabilitas:** *Self-healing JSON* via Zod (maks. 2x *auto-retry*), *Circuit Breaker* otomatis ke `gemini-2.5-flash` (> 15 detik), serta *fallback* otomatis dari Google Places ke *Simulated Directory*.
 
 ### Penanganan *Edge Cases* Wajib
-* **0 Prospek Cocok di Direktori:** Orchestrator menyelesaikan `agent_runs` (`COMPLETED`) dan menampilkan saran niche/kota yang tersedia di *Simulated Business Directory*.
-* **Semua Prospek `DISQUALIFIED` (`< 65`):** UI tetap menampilkan tabel hasil audit dan rincian poin skor rendah agar penyaringan adaptif terlihat bekerja, disertai tombol pintas mencoba *preset* lain.
-* ***Partial Failure* pada Eksekusi Paralel:** Menggunakan `Promise.allSettled`; jika 1 dari 5 prospek gagal diproses setelah 2x *retry* JSON, prospek tersebut ditandai `FAILED`, sementara 4 prospek lainnya tetap masuk *Approval Gate* dan `agent_runs.status` dicatat `PARTIAL_SUCCESS`.
-* ***Prompt* di Luar Konteks:** Orchestrator menolak secara sopan pada langkah `plan_subtasks` sebelum memanggil agen spesialis agar tidak membuang token.
+* **0 Bisnis Ditemukan di Google Places:** Orchestrator menyelesaikan *run* dengan ramah dan menyarankan perluasan kata kunci/wilayah (atau mencoba *preset* demo).
+* **Semua Bisnis Gugur (`< threshold`):** UI tetap menampilkan daftar bisnis beserta alasan keguguran dari Rubrik Dinamis, plus opsi menggeser *slider* ambang skor.
+* **Template `.docx` Tanpa `{{placeholder}}`:** Sistem memberi notifikasi jelas dan menawarkan opsi memperlakukannya sebagai lampiran standar (Mode 1) atau mengunduh contoh template `.docx` siap pakai.
+* ***Partial Failure* pada Eksekusi Paralel:** Jika 1 dari 5 mitra gagal diproses, mitra tersebut ditandai `FAILED` sementara 4 lainnya tetap masuk *Batch Approval Gate* (`PARTIAL_SUCCESS`).
+* **Galat API Key BYOK (`401`/`429`):** Menampilkan pesan galat spesifik dan tombol 1 klik **Kembali ke System AI** tanpa kehilangan data CRM.
 
-### Metrik Keberhasilan (Success Metrics)
-| Kategori | Metrik | Target MVP |
-| :--- | :--- | :--- |
-| **Efisiensi Sistem** | Waktu eksekusi *AI pipeline* hingga draf & PDF siap tinjau (5 prospek) | < 45 detik |
-| **Efisiensi Pengguna** | Total *end-to-end user workflow* (termasuk *review* & *approve* manusia) | < 3 menit |
-| **Kualitas & Otonomi** | Persentase *valid JSON tool calls* tanpa *crash* | >= 98% |
-| **Keamanan HITL** | Pengiriman pesan eksternal tanpa klik *Approve* manusia | 0 pengiriman |
-| **Efisiensi Biaya** | Biaya token rata-rata per 10 prospek (skenario Peak WIB) | <= Rp 450 |
-| **Kesiapan Lomba** | Tingkat kelulusan skenario *smoke test* mandiri multi-juri | Seluruh alur inti lulus tanpa galat fatal |
-
-### Risiko & Mitigasi Utama
-1. **Tarif Peak 2x DeepSeek pada Jam Kerja WIB (08.00–11.00 & 13.00–17.00 WIB):** Kalkulasi biaya memakai tarif Peak, memaksimalkan *Prefix Caching* (system prompt statis di awal), serta memindahkan *scoring* dan render PDF ke Tier 0 ($0).
-2. **Latensi atau Gangguan API Utama saat Live Demo Final:** Menerapkan *Circuit Breaker* otomatis ke `gemini-2.5-flash` jika respons melebihi 15 detik, ditambah mode *Replay Trace* dan video demonstrasi cadangan versi *frozen*.
-3. **Keterbatasan Memori Render PDF di Hosting Gratis:** Menggunakan `@react-pdf/renderer` (tanpa *headless browser* Chromium/Puppeteer) sehingga jejak memori tetap ringan.
-
----
-
-## 10. Kepatuhan Lomba & Peta Jalan Pengembangan (Roadmap 12 Bulan)
-
-### Definition of Done (Tech League 2026)
-* **Repositori Publik & `README.md` Wajib:** Kode sumber diunggah ke repositori publik GitHub/GitLab sebelum **6 Januari 2027 pukul 23.59 WIB** (*code freeze*) dengan `README.md` memuat 9 bagian lengkap: (1) *project header*, (2) *key features*, (3) *tech stack*, (4) *system prerequisites*, (5) *environment variables*, (6) *getting started*, (7) *usage example*, (8) *demo credentials*, serta (9) *license & acknowledgments*.
-* **Video Demonstrasi End-to-End:** Menampilkan secara berurutan alur pengguna inti dari awal hingga selesai, eksekusi agen AI nyata (*tool calling*, kueri database, pembuatan PDF), serta titik kendali manusia (*Human-in-the-Loop*) sebelum pengiriman *Sandbox Webhook* dieksekusi.
-* **Kesiapan Demo & Voting Publik:** Tautan aplikasi aktif tanpa hambatan otorisasi untuk *smoke test* juri, babak Final (17 Januari 2027), dan periode Voting Juara Favorit hingga 19 Januari 2027.
-
-### Roadmap 12 Bulan (Menuju Full 12-Agent Agency OS)
-* **Fase 1 (Bulan 1–2 / MVP Lomba):** Fondasi Central CRM, *1-Click Auth & Workspace*, *Mini CEO Orchestrator*, *Prospect & Auditor Agent*, *Solution & Proposal PDF Agent*, serta *Outreach Agent + Human Approval Gate*.
-* **Fase 2 (Bulan 3–4):** Integrasi data tempat usaha resmi (Google Places API), pengiriman email terverifikasi (SPF/DKIM), dan manajemen langganan komersial (*payment gateway*).
-* **Fase 3 (Bulan 5–6):** Penambahan *Follow-up Agent* otomatis (H+3/H+7) dan *Sales Qualification Agent* untuk menangani balasan prospek serta penjadwalan *meeting*.
-* **Fase 4 (Bulan 7–8):** Ekspansi Divisi Branding (*Branding Agent*, *Content Agent*, dan *Competitor Agent* untuk memantau harga pasar agensi).
-* **Fase 5 (Bulan 9–10):** Ekspansi Divisi Business Intelligence (*Analytics Agent*, *Reputation Agent*, dan *Finance/Invoice Agent*).
-* **Fase 6 (Bulan 11–12):** Orkestrasi otonom lintas 3 divisi (*Sales*, *Branding*, *Business Intelligence*) yang dikendalikan penuh oleh *CEO Agent* dari satu dasbor target pendapatan bulanan.
+### Checklist Akhir Sebelum *Code Freeze* (6 Januari 2027, 23.59 WIB)
+* [ ] Seluruh 14 halaman berfungsi tanpa *error* konsol dan responsif di desktop.
+* [ ] 3 *Preset Demo* (termasuk skenario **Apotek → Pabrik Obat Lampung** dan **Developer → UMKM**) berjalan tuntas dari *prompt* → Rubrik Dinamis → Dokumen → *Batch Approval* → *Sandbox Inbox*.
+* [ ] Mode Uji Pembayaran Sandbox, BYOK (*Test Connection*), dan *Reset Data Demo* lulus uji mandiri.
+* [ ] Repositori GitHub berstatus **publik** dengan `README.md` memuat lengkap **9 bagian wajib** termasuk *demo credentials*.
+* [ ] Aplikasi ter-*deploy* stabil (React di Vercel, Express di Railway/Cloud Run) dan video demonstrasi *end-to-end* + Proposal Teknis + Poster siap diunggah ke Dashboard Peserta.
