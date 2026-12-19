@@ -26,7 +26,7 @@ Acuan sumber (seluruhnya sudah disinkronkan & *scope-locked*): [PRD.md](./PRD.md
 
 | Dimensi | Dev 1: Platform, Akses, BYOK & LLM | Dev 2: Discovery, Pipeline, Trace & CRM | Dev 3: DB, Dokumen & Approval Gate |
 | :--- | :--- | :--- | :--- |
-| **Nama Anggota** | `[ISI_NAMA_DEV_1]` | `[ISI_NAMA_DEV_2]` | `[ISI_NAMA_DEV_3]` |
+| **Nama Anggota** | **Firman Farel Richardo** | `[ISI_NAMA_DEV_2]` | `[ISI_NAMA_DEV_3]` |
 | **Modul PRD** | Publik & Akses, Dashboard, Konfigurasi SaaS | Operasional Inti, CRM & Mitra | Dokumen B2B, Persetujuan & Kirim |
 | **Halaman Frontend** | **5 halaman:** `/`, `/login`, `/onboarding`, `/dashboard`, `/settings` | **5 halaman:** `/command-center`, `/runs`, `/runs/:id`, `/leads`, `/leads/:id` | **4 halaman:** `/documents`, `/documents/:id`, `/approvals`, `/inbox` |
 | **Shell / Komponen Bersama** | Setup shadcn/ui, `api.ts`, `useWorkspace`, `AppLayout` (Sidebar + TopBar) | `useAgentStream`, `RubricCard`, `StatusBadge`, `ScoreBadge`, `TracePanel` | `DocumentModePicker` (untuk `/command-center`), `EmptyState`, `LoadingSkeleton`, `ErrorAlert` |
@@ -101,11 +101,11 @@ Seluruh keputusan di bawah **sudah dikunci dan disinkronkan** di [PRD.md](./PRD.
 
 ### A. Tugas Bersama Fase 0 (20 Des 2026 pagi)
 
-* [ ] **S0-01** *(Semua, P0)*: Kickoff 20 menit untuk mengisi `[ISI_NAMA_DEV_1..3]`, menyiapkan akun/API key bersama (Supabase, DeepSeek, Gemini, Google Places API (New), Resend opsional, Vercel, Railway/Cloud Run), dan membagikan nilai `.env` lewat kanal privat tim.
+* [ ] **S0-01** *(Semua, P0)*: Kickoff 20 menit untuk mengisi `[ISI_NAMA_DEV_2]` dan `[ISI_NAMA_DEV_3]` (Dev 1 sudah ditetapkan ke Firman Farel Richardo), menyiapkan akun/API key bersama (Supabase, DeepSeek, Gemini, Google Places API (New), Resend opsional, Vercel, Railway/Cloud Run), dan membagikan nilai `.env` lewat kanal privat tim.
 
 ---
 
-### B. Dev 1: Platform, Akses, BYOK & LLM Engine (Fullstack)
+### B. Dev 1 (Firman Farel Richardo): Platform, Akses, BYOK & LLM Engine (Fullstack)
 
 #### Fase 0 (20-21 Des)
 * [ ] **D1-01** *(P0, target: 20 Des 18.00 WIB)*: Bootstrap monorepo (`package.json` root `npm workspaces`, `tsconfig.base.json`, `.gitignore`, `LICENSE` MIT, skrip `dev`/`build`/`typecheck`, `.env.example` untuk `apps/api` termasuk `RESEND_API_KEY` opsional dan `apps/web`), Express minimal (`index.ts`, `config/env.ts` Zod, `config/supabase.ts`, CORS, `helmet`, error handler terstandar, `GET /health`), dan `apps/web` (React 18 + Vite + TS + Tailwind + React Router + **`motion`** + token CSS/font/`prefers-reduced-motion` dari [Design.md](./Design.md) di `index.css` + install komponen dasar shadcn/ui: `button`, `card`, `input`, `textarea`, `label`, `select`, `tabs`, `badge`, `dialog`, `checkbox`, `slider`, `table`, `skeleton`, `sonner`, `dropdown-menu`, `separator`, `sheet` + 14 route placeholder).
