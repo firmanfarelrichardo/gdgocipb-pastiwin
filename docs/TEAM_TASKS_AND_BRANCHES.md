@@ -10,11 +10,11 @@ Dokumen ini menjadi panduan praktis harian bagi **3 anggota tim TemuinRekan** un
 
 ## 1. Pemetaan Anggota & Pembagian Fitur End-to-End
 
-Kontributor aktif di repositori: **Ramadhani Ahmad**, **Firman Farel Richardo**, dan **Fayiz Akbar**. Isi nama masing-masing pada slot Dev 1 / Dev 2 / Dev 3 sebelum mulai Fase 0:
+Kontributor aktif di repositori: **Firman Farel Richardo** (Dev 1), **Ramadhani Ahmad**, dan **Fayiz Akbar**. Isi nama untuk slot Dev 2 / Dev 3 sebelum mulai Fase 0:
 
 | Slot | Nama Anggota | Domain Fitur (Vertical Slice) | Halaman FE (14 Total) | Endpoint API (25 Total) | Komponen Backend, DB & AI | Deploy & Berkas Lomba |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Dev 1** | `[ISI_NAMA_DEV_1]` | **Platform, Akses, BYOK & LLM Engine** | **5 halaman:** `/`, `/login`, `/onboarding`, `/dashboard`, `/settings` + `AppLayout` | **9:** `GET /health` + `workspace.ts` (8 endpoint) | Monorepo, Express/Vite/`motion`/token `Design.md`, middleware `workspace` & `rateLimit`, `crypto.ts` (AES-256-GCM), `llmRouter.ts` (5 provider + circuit breaker Gemini + Zod retry) | Deploy backend (Railway/Cloud Run) + uptime monitor, [README.md](../README.md) & repo publik, Proposal Teknis (arsitektur & keamanan), unggah Dashboard |
+| **Dev 1** | **Firman Farel Richardo** | **Platform, Akses, BYOK & LLM Engine** | **5 halaman:** `/`, `/login`, `/onboarding`, `/dashboard`, `/settings` + `AppLayout` | **9:** `GET /health` + `workspace.ts` (8 endpoint) | Monorepo, Express/Vite/`motion`/token `Design.md`, middleware `workspace` & `rateLimit`, `crypto.ts` (AES-256-GCM), `llmRouter.ts` (5 provider + circuit breaker Gemini + Zod retry) | Deploy backend (Railway/Cloud Run) + uptime monitor, [README.md](../README.md) & repo publik, Proposal Teknis (arsitektur & keamanan), unggah Dashboard |
 | **Dev 2** | `[ISI_NAMA_DEV_2]` | **Discovery, Pipeline Multi-Agen, Trace & CRM** | **5 halaman:** `/command-center`, `/runs`, `/runs/:id`, `/leads`, `/leads/:id` | **7:** `agents.ts` (4) + `leads.ts` (3) | `sseBroker.ts`, `placesClient.ts` (+ cache 24 jam), `simulatedDirectory.json` (40 bisnis), Orchestrator + Auditor + `toolRegistry.ts` + `pipeline.ts` (**4 tool**), komponen `RubricCard`/`TracePanel` | Prompt tuning, benchmark durasi/biaya, rekaman seed trace Preset 1, Proposal Teknis (AI & benchmark), skrip & narasi Video Demo |
 | **Dev 3** | `[ISI_NAMA_DEV_3]` | **Database, Dokumen 3 Mode, Outreach & Approval Gate** | **4 halaman:** `/documents`, `/documents/:id`, `/approvals`, `/inbox` + `<DocumentModePicker />` | **9:** `documents.ts` (1) + `proposals.ts` (3) + `outreach.ts` (5) | Setup Supabase, `schema.sql` (7 tabel + **RLS deny-all**, 2 bucket), `seed.ts`, `docProcessor.ts` (3 mode + 2 contoh file), Document + Outreach Agent (**3 tool**), Hard Lock FR-03/FR-04, Resend opsional | Deploy frontend (Vercel + SPA rewrite), Poster Karya (QR live demo), rekam layar & edit Video Demo |
 
@@ -38,7 +38,7 @@ Kontributor aktif di repositori: **Ramadhani Ahmad**, **Firman Farel Richardo**,
 
 ## 3. Daftar Branch & Rangkuman Isi per Anggota
 
-### A. Dev 1: Platform, Akses, BYOK & LLM Engine (7 Branch)
+### A. Dev 1 (Firman Farel Richardo): Platform, Akses, BYOK & LLM Engine (7 Branch)
 
 | # | Fase | Nama Branch | ID Tugas | Rangkuman Singkat Isi Branch | Prasyarat / Catatan Merge |
 | :--- | :--- | :--- | :--- | :--- | :--- |
