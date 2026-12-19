@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+
+  /* Core surfaces (Design.md v1.1 Single Light Theme) */
+  --background: 108 33% 97%;           /* #F5F9F4 */
+  --foreground: 45 8% 20%;             /* #37352F */
+  --card: 0 0% 100%;                   /* #FFFFFF */
+  --card-foreground: 45 8% 20%;        /* #37352F */
+  --popover: 0 0% 100%;
+  --popover-foreground: 45 8% 20%;
+
+  /* Brand & interactive */
+  --primary: 154 46% 34%;              /* #2E7D5B */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 147 32% 93%;            /* #E6F1EB */
+  --secondary-foreground: 153 49% 28%; /* #256B4C */
+  --muted: 110 20% 94%;
+  --muted-foreground: 48 3% 41%;       /* #6B6A65 */
+  --accent: 147 32% 93%;               /* #E6F1EB */
+  --accent-foreground: 153 49% 28%;    /* #256B4C */
+
+  /* Destructive & borders */
+  --destructive: 359 58% 39%;          /* #9E2A2B */
+  --destructive-foreground: 0 0% 100%;
+  --border: 45 8% 89%;
+  --input: 45 8% 85%;
+  --ring: 154 46% 34%;                 /* #2E7D5B */
+  --radius: 0.75rem;                   /* 12px default */
+
+  /* Design.md custom tokens */
+  --bg-canvas: #F5F9F4;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F8FAF7;
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --brand-primary: #2E7D5B;
+  --brand-primary-hover: #256B4C;
+  --brand-tint: #E6F1EB;
+  --brand-highlight: #CFE4D8;
+  --brand-rgb: 46, 125, 91;
+  --ink-primary: #37352F;
+  --ink-secondary: #504E49;
+  --ink-muted: #6B6A65;
+  --border-hairline: rgba(55, 53, 47, 0.08);
+  --border-control: rgba(55, 53, 47, 0.14);
+  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
