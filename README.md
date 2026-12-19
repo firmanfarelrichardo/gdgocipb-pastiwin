@@ -29,7 +29,7 @@ Alih-alih menggunakan satu *chatbot* pasif atau mesin *spam* otonom penuh, Temui
   - *Outreach Agent:* Menyusun draf pesan penawaran personal dan memasukkannya ke antrean persetujuan.
 - **Batch Human Approval Gate (*Architectural Hard Lock*):** Tidak ada pesan yang dapat dikirim oleh LLM secara sepihak. Pengguna dapat meninjau dokumen, mengedit pesan, menekan **Reject & Regenerate** (*feedback loop* revisi maks. 2x), atau mencentang beberapa mitra sekaligus untuk menekan **Approve & Kirim Terpilih** menuju *Sandbox Inbox*.
 - **Live Execution Trace (SSE) & Replay Trace:** Menampilkan proses berpikir agen, rubrik dinamis, dan *payload* JSON *tool calling* secara *real-time*, dilengkapi mode *Replay Trace* tanpa memanggil LLM.
-- **Multi-Provider BYOK (*Bring Your Own Key*) & Mode Uji Pembayaran Sandbox:** Mendukung kunci API bawaan sistem sekaligus opsi memasukkan API Key & model pilihan sendiri (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter) terenkripsi AES-256-GCM, serta simulasi *checkout* 1 klik untuk menguji seluruh fitur paket penuh.
+- **Multi-Provider BYOK (*Bring Your Own Key*) & Akses Penuh Seragam:** Mendukung kunci API bawaan sistem sekaligus opsi memasukkan API Key & model pilihan sendiri (OpenAI, Gemini, Anthropic, DeepSeek, OpenRouter) terenkripsi AES-256-GCM. Seluruh pengguna dan juri mendapat akses penuh yang sama ke semua fitur tanpa tier paket atau paywall.
 - **Isolasi Sesi Multi-Juri:** Setiap sesi demo memiliki `workspace_id` terpisah lengkap dengan tombol **Reset Data Demo** 1 klik.
 
 ---
@@ -38,9 +38,9 @@ Alih-alih menggunakan satu *chatbot* pasif atau mesin *spam* otonom penuh, Temui
 
 | Lapisan | Teknologi & Library Utama |
 | :--- | :--- |
-| **Frontend** | React 18, Vite, TypeScript, Tailwind CSS, shadcn/ui, Lucide Icons |
-| **Backend** | Node.js, Express, TypeScript, Server-Sent Events (SSE), Zod |
-| **Database, Auth & Storage** | Supabase (PostgreSQL, Supabase Auth, Supabase Storage) |
+| **Frontend** | React 18, Vite, TypeScript, Tailwind CSS, shadcn/ui, Lucide Icons, `motion` |
+| **Backend** | Node.js, Express, TypeScript, Server-Sent Events (SSE), Zod, Resend (opsional `test_email`) |
+| **Database, Auth & Storage** | Supabase (PostgreSQL 7 tabel + RLS *deny-all*, Supabase Auth, Supabase Storage) |
 | **AI & Multi-Provider Routing** | DeepSeek API (`deepseek-chat`, `deepseek-reasoner`), Fallback Google Gemini API (`gemini-2.5-flash`), Multi-Provider BYOK Adapter |
 | **Data Bisnis B2B** | Google Places API (New) + *Caching* PostgreSQL + *Simulated Directory Fallback* |
 | **Pemrosesan Dokumen** | `docxtemplater`, `pizzip` (Auto-fill `.docx`), `@react-pdf/renderer` (Proposal PDF), `pdf-parse` |
@@ -82,11 +82,16 @@ GOOGLE_PLACES_API_KEY=your_google_places_api_key
 # Keamanan BYOK & Kuota
 BYOK_ENCRYPTION_KEY=32_byte_hex_secret_key_for_aes_256_gcm
 DAILY_COST_CAP_IDR=20000
+
+# Email Uji Opsional (test_email via Resend - otomatis fallback ke Sandbox log jika kosong)
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=TemuinRekan Sandbox <onboarding@resend.dev>
 ```
 
 ### Frontend (`apps/web/.env`)
 ```env
 VITE_API_URL=http://localhost:4000
+# Hanya untuk Supabase Auth jika diperlukan; seluruh akses tabel DB lewat Express API (RLS deny-all)
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
@@ -110,7 +115,7 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 
 # 4. Jalankan migrasi skema database pada Supabase SQL Editor
-# (Salin dan jalankan skrip SQL dari docs/TECH_SPEC.md untuk membuat 6 tabel inti)
+# (Salin dan jalankan skrip SQL dari docs/TECH_SPEC.md / supabase/schema.sql untuk membuat 7 tabel inti + RLS)
 
 # 5. Jalankan backend dan frontend secara bersamaan
 npm run dev
@@ -149,7 +154,7 @@ Aplikasi dirancang agar dewan juri dapat langsung melakukan *smoke test* tanpa h
 - **Akun Demo Standar (Jika ingin menguji form login):**
   - **Email:** `juri.demo@temuinrekan.id`
   - **Password:** `TechLeague2026!`
-- **Uji Mode Pembayaran Sandbox & BYOK:** Buka menu **Workspace, Billing Sandbox & BYOK** (`/settings`) untuk mencoba simulasi *checkout* 1 klik (membuka seluruh fitur paket penuh) atau menguji API Key pribadi melalui tombol **Test Connection**.
+- **Uji BYOK & Pengaturan Bisnis:** Buka menu **Workspace & BYOK Settings** (`/settings`) untuk mengatur profil bisnis, mengisi `test_email`, atau menguji API Key pribadi melalui tombol **Test Connection**.
 - **Reset Data:** Klik tombol **Reset Data Demo** pada *Top Bar* kapan saja untuk mengembalikan kondisi awal *workspace* Anda.
 
 ---

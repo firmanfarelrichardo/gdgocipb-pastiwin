@@ -1,6 +1,6 @@
-# Agent Specification: TemuinRekan (v1.0)
+# Agent Specification: TemuinRekan (v1.1)
 
-Dokumen ini mendefinisikan desain kognitif, *system prompt* statis (untuk memaksimalkan *Prefix Caching*), skema validasi JSON/Zod, dan kontrak 7 *tool calling* untuk sistem **1 Mini CEO Orchestrator + 3 Core Specialist Agent** pada **TemuinRekan**.
+Dokumen ini mendefinisikan desain kognitif, *system prompt* statis (untuk memaksimalkan *Prefix Caching*), skema validasi JSON/Zod, kontrak 7 *tool calling*, dan larangan mutlak agen untuk sistem **1 Mini CEO Orchestrator + 3 Core Specialist Agent** pada **TemuinRekan**.
 
 ---
 
@@ -10,7 +10,7 @@ Dokumen ini mendefinisikan desain kognitif, *system prompt* statis (untuk memaks
 | :--- | :--- | :--- | :--- | :--- |
 | **Mini CEO Orchestrator** | Memvalidasi konteks perintah bisnis, memecah *goal prompt* menjadi sub-tugas (`plan_subtasks`), dan menyusun **Dynamic Qualification Rubric** (total = 100 poin). | `deepseek-reasoner` (Tier 2) | `byok_reasoning_model` | JSON rencana eksekusi & `dynamic_rubric_json` ke `agent_runs` + SSE. |
 | **Agent 1: Prospect & Auditor** | Mencari calon mitra via Google Places / *Simulated Directory*, menjalankan cek objektif Tier 0, serta menilai kriteria semantik dengan bukti kutipan (`evidence`). | `deepseek-reasoner` (Tier 2) | `byok_reasoning_model` | Entri `leads` lengkap dengan `qualification_score` (0–100) & `rubric_evaluation_json`. |
-| **Agent 2: Document & Proposal** | Menyiapkan dokumen kerja sama untuk mitra yang lolos (`>= threshold`) sesuai mode: `UPLOADED_PDF`, `FILLED_DOCX`, atau `AI_PDF`. | `deepseek-reasoner` (Tier 2) | `byok_reasoning_model` | Berkas `.docx` / `.pdf` di Supabase Storage + entri `proposals`. |
+| **Agent 2: Document & Proposal** | Menyiapkan dokumen kerja sama untuk mitra yang lolos (`>= threshold`) sesuai mode: `UPLOADED_PDF` (**Tier 0, $0 / 0 LLM call**), `FILLED_DOCX`, atau `AI_PDF`. | Tier 0 (Mode 1) / `deepseek-reasoner` (Mode 2 & 3) | `byok_reasoning_model` (Mode 2 & 3) | Berkas `.docx` / `.pdf` di Supabase Storage + entri `proposals`. |
 | **Agent 3: Outreach & Reviser** | Menyusun draf pesan WA/Email personal berbasis hasil audit & dokumen, mengantrekannya ke `PENDING_APPROVAL`, serta merevisi draf saat *Reject & Regenerate*. | `deepseek-chat` (Tier 1) | `byok_fast_model` | Entri terkunci di `outreach_queue` (`PENDING_APPROVAL`). |
 
 > **Catatan Fallback (Tier 3):** Seluruh agen otomatis beralih ke `gemini-2.5-flash` apabila API utama mengalami galat `429`, `5xx`, atau latensi melebihi 15 detik.
@@ -40,7 +40,14 @@ Skema ini menjadi kontrak mutlak antara output JSON LLM dan kode backend sebelum
 ```ts
 import { z } from 'zod';
 
-// 1. Skema Dynamic Qualification Rubric (Orchestrator)
+// 1. Skema Dynamic Qualification Rubric (Orchestrator — Discriminated Union)
+export const HardFilterFieldSchema = z.enum([
+  'business_status',
+  'has_contact',
+  'city_match',
+  'min_rating',
+]);
+
 export const RubricCriterionSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -49,28 +56,34 @@ export const RubricCriterionSchema = z.object({
   weight: z.number().int().min(5).max(60),
 });
 
-export const DynamicRubricSchema = z.object({
-  is_valid_b2b_request: z.boolean(),
-  rejection_reason: z.string().nullable(),
-  search_query: z.string().min(3),
-  target_city: z.string().min(2),
-  hard_filters: z.array(
-    z.object({
-      field: z.enum(['business_status', 'has_contact', 'city_match']),
-      expected: z.string(),
-      reason: z.string(),
-    })
-  ),
-  weighted_criteria: z
-    .array(RubricCriterionSchema)
-    .min(3)
-    .max(5)
-    .refine(
-      (items) => items.reduce((acc, item) => acc + item.weight, 0) === 100,
-      { message: 'Total bobot weighted_criteria wajib tepat 100 poin.' }
+export const DynamicRubricSchema = z.discriminatedUnion('is_valid_b2b_request', [
+  z.object({
+    is_valid_b2b_request: z.literal(false),
+    rejection_reason: z.string().min(5),
+  }),
+  z.object({
+    is_valid_b2b_request: z.literal(true),
+    rejection_reason: z.null(),
+    search_query: z.string().min(3),
+    target_city: z.string().min(2),
+    hard_filters: z.array(
+      z.object({
+        field: HardFilterFieldSchema,
+        expected: z.string(),
+        reason: z.string(),
+      })
     ),
-  subtasks: z.array(z.string()).min(3).max(6),
-});
+    weighted_criteria: z
+      .array(RubricCriterionSchema)
+      .min(3)
+      .max(5)
+      .refine(
+        (items) => items.reduce((acc, item) => acc + item.weight, 0) === 100,
+        { message: 'Total bobot weighted_criteria wajib tepat 100 poin.' }
+      ),
+    subtasks: z.array(z.string()).min(3).max(6),
+  }),
+]);
 
 // 2. Skema Evaluasi Mitra (Agent 1)
 export const CriterionScoreSchema = z.object({
@@ -126,10 +139,10 @@ export const OutreachDraftSchema = z.object({
 ```text
 Anda adalah Mini CEO Orchestrator pada platform B2B TemuinRekan.
 Tugas Anda:
-1. Memvalidasi apakah permintaan pengguna berkaitan dengan pencarian mitra bisnis, pemasok, distributor, atau calon klien B2B. Jika permintaan di luar konteks bisnis (misal resep masakan, curhat, soal matematika), set "is_valid_b2b_request": false dan isi "rejection_reason" secara sopan.
-2. Mengekstrak kata kunci pencarian Google Places ("search_query") dan kota/wilayah target ("target_city").
-3. Menyusun "hard_filters" (syarat mutlak) dan "weighted_criteria" (3 hingga 5 kriteria penilaian kelayakan mitra) yang relevan dengan kebutuhan unik pengguna.
-4. ATURAN MUTLAK: Jumlah seluruh nilai "weight" pada "weighted_criteria" HARUS TEPAT 100.
+1. Memvalidasi apakah permintaan pengguna berkaitan dengan pencarian mitra bisnis, pemasok, distributor, atau calon klien B2B. Jika permintaan di luar konteks bisnis (misal resep masakan, curhat, soal matematika), keluarkan HANYA { "is_valid_b2b_request": false, "rejection_reason": "<alasan sopan>" }.
+2. Jika valid ("is_valid_b2b_request": true, "rejection_reason": null), ekstrak kata kunci pencarian Google Places ("search_query") dan kota/wilayah target ("target_city").
+3. Susun "hard_filters" hanya menggunakan nilai "field" berikut: "business_status", "has_contact", "city_match", atau "min_rating". Syarat di luar keempat field tersebut (misal keberadaan website atau jenis layanan) wajib dimasukkan ke "weighted_criteria".
+4. Susun 3 hingga 5 "weighted_criteria" yang relevan dengan kebutuhan unik pengguna. ATURAN MUTLAK: Jumlah seluruh nilai "weight" HARUS TEPAT 100.
 5. Keluarkan HANYA objek JSON valid sesuai skema tanpa teks tambahan di luar JSON.
 ```
 
@@ -145,6 +158,9 @@ ATURAN MUTLAK:
 ```
 
 ### C. System Prompt — Agent 2: Document & Proposal
+> **Catatan Mode 1 (`UPLOADED_PDF`):** Tidak memanggil LLM (Tier 0, $0). Backend langsung menautkan `file_url` dan `extracted_text` dari tabel `uploaded_documents` ke entri `proposals` untuk mitra terkait.
+> **Rentang Harga Default Mode 3 (`AI_PDF`):** Disimpan di `packages/shared/src/constants.ts` dan disuntikkan ke *user prompt* bila pengguna tidak menyebut anggaran spesifik: `Basic` (`Rp 1.500.000 - Rp 3.500.000`), `Pro` (`Rp 4.000.000 - Rp 8.500.000`), `Enterprise` (`Rp 10.000.000 - Rp 25.000.000`).
+
 ```text
 Anda adalah B2B Document & Proposal Specialist pada TemuinRekan.
 Tugas Anda menyiapkan isi dokumen kerja sama yang personal untuk mitra B2B yang telah lolos kualifikasi berdasarkan profil bisnis pengirim, hasil audit mitra, dan tujuan kerja sama pengguna.
@@ -183,4 +199,9 @@ ATURAN MUTLAK:
      : 0;
    ```
 2. **Self-Healing JSON Retry (Maks. 2x):** Apabila LLM menghasilkan JSON dengan total bobot rubrik `!= 100` atau gagal validasi Zod, `llmRouter.ts` otomatis mengirim ulang permintaan dengan menyertakan pesan galat validasi spesifik hingga maksimal 2 kali percobaan sebelum menandai item tersebut `FAILED` pada `Promise.allSettled`.
-3. **Injeksi Tautan Dokumen Deterministik:** Backend menambahkan baris tautan unduhan resmi (`GET /api/proposals/:id/file`) di akhir `draft_message` sebelum menyimpan ke `outreach_queue`, sehingga tautan dokumen dijamin 100% valid dan tidak pernah mengalami halusinasi URL.
+3. **Injeksi Tautan Dokumen Deterministik:** Backend menambahkan baris tautan unduhan resmi (`file_url` public/signed Supabase Storage atau `GET /api/proposals/:id/file?workspaceId=<id>`) di akhir `draft_message` sebelum menyimpan ke `outreach_queue`, sehingga tautan dokumen dijamin 100% valid, dapat dibuka langsung dari browser/`wa.me`, dan tidak pernah mengalami halusinasi URL.
+4. **Larangan Mutlak Agen (Scope & Safety Lock):**
+   * Dilarang mendaftarkan tool ke-8 atau fungsi pengiriman eksternal (WhatsApp, Email, Webhook) ke `toolRegistry.ts` (**FR-03**).
+   * Dilarang memanggil *web scraper* atau mengunjungi URL bisnis eksternal secara otomatis; evaluasi hanya memakai data Google Places API (New) / `simulatedDirectory.json` / `CUSTOM_INPUT` (**FR-02**).
+   * Dilarang melewati batas `revision_count = 2` pada `revise_outreach_draft`.
+   * Batas kandidat diproses per run seragam untuk semua pengguna (**maks. 5 mitra/run**) dengan konkurensi paralel maks. 3 (`Promise.allSettled`) agar target performa `< 45 detik` terjaga.

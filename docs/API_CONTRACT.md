@@ -1,9 +1,26 @@
-# API Contract: TemuinRekan (v1.0)
+# API Contract: TemuinRekan (v1.1)
 
-* **Base URL (Lokal):** `http://localhost:4000/api`
+* **Base URL (Lokal):** `http://localhost:4000/api` (kecuali `GET /health` di root server)
 * **Format Data:** `application/json` (kecuali upload dokumen menggunakan `multipart/form-data` dan *live trace* menggunakan `text/event-stream`).
-* **Header Wajib (Semua Endpoint Terautentikasi):**
-  * `X-Workspace-Id: <workspace_id>` (atau dikirim otomatis melalui cookie sesi).
+* **Autentikasi & Isolasi Sesi:**
+  * Endpoint terautentikasi standar wajib menyertakan header `X-Workspace-Id: <workspace_id>` (atau dikirim melalui cookie sesi).
+  * Khusus endpoint lintas domain yang dipicu browser native (`GET /api/agents/runs/:id/stream` via `EventSource` dan `GET /api/proposals/:id/file` via `<iframe>`/tautan langsung), server juga menerima query parameter `?workspaceId=<workspace_id>`.
+* **Konvensi Penamaan Field:** Parameter *request/query* dan *envelope* respons memakai `camelCase` (`workspaceId`, `runId`, `goalPrompt`, `docMode`), sedangkan kolom entitas database memakai `snake_case` (`company_name`, `draft_message`, `byok_api_key_masked`).
+
+---
+
+## 0. Healthcheck (Publik)
+
+### `GET /health`
+Digunakan untuk verifikasi deployment dan uptime monitoring (tanpa autentikasi).
+* **Response `200 OK`:**
+```json
+{
+  "status": "ok",
+  "service": "temuinrekan-api",
+  "timestamp": "2026-12-20T10:00:00Z"
+}
+```
 
 ---
 
@@ -23,39 +40,63 @@ Seluruh respons galat mengikuti format seragam:
 | HTTP Status | `error.code` | Penyebab & Perilaku UI |
 | :--- | :--- | :--- |
 | `400` | `VALIDATION_ERROR` | Payload tidak lolos validasi Zod atau file upload melebihi 5 MB / format salah. |
+| `400` | `MAX_REVISIONS_EXCEEDED` | Percobaan `reject` dengan `regenerate: true` saat `revision_count >= 2`; UI nonaktifkan opsi regenerasi AI. |
+| `401` | `UNAUTHORIZED` | Header/query `workspaceId` tidak ada/tidak valid, atau kredensial login salah; UI arahkan ke `/login`. |
 | `401` | `BYOK_INVALID_KEY` | API Key BYOK ditolak penyedia eksternal; UI tampilkan tombol **Kembali ke System AI**. |
 | `404` | `NOT_FOUND` | Entitas tidak ditemukan pada `workspace_id` aktif. |
-| `409` | `ALREADY_PROCESSED` | *Optimistic lock* gagal (draf sudah pernah di-*approve*/*reject* sebelumnya). |
-| `429` | `RATE_LIMIT_EXCEEDED` | Batas 10 run/jam/IP atau cap Rp 20.000/hari tercapai; UI tawarkan **Replay Trace**. |
+| `409` | `ALREADY_PROCESSED` | *Optimistic lock* gagal (draf sudah pernah di-*approve*/*reject* sebelumnya); UI refresh antrean. |
+| `429` | `RATE_LIMIT_EXCEEDED` | Batas 10 run/jam/IP atau cap Rp 20.000/hari tercapai; UI tawarkan **Replay Trace** atau BYOK. |
 
 ---
 
-## 2. Workspace, Auth, Sandbox Billing & BYOK
+## 2. Workspace, Auth & BYOK
 
 ### `POST /api/workspace/judge-login`
-Inisialisasi `workspace_id` demo terisolasi + *seed* profil bisnis & 3 data contoh awal.
+Inisialisasi `workspace_id` demo terisolasi + *seed* profil bisnis & 3 data contoh awal (akses penuh seragam ke seluruh fitur).
 * **Response `200 OK`:**
 ```json
 {
   "workspaceId": "ws_demo_9f8a7b6c",
   "workspace": {
     "business_name": "Apotek Sehat Lampung",
-    "plan_tier": "STARTER",
-    "sandbox_payment_status": "TRIAL",
     "byok_enabled": false
   }
 }
 ```
 
-### `POST /api/workspace/sandbox-checkout`
-Simulasi pembayaran 1 klik untuk membuka seluruh fitur paket berbayar.
-* **Request Body:** `{ "targetPlan": "PRO" }` (`"PRO"` | `"BUSINESS"`)
+### `POST /api/workspace/auth/register` & `POST /api/workspace/auth/login`
+Registrasi atau login akun standar via Supabase Auth dan mengembalikan `workspaceId` milik pengguna (akun demo standar: `juri.demo@temuinrekan.id` / `TechLeague2026!`).
+* **Request Body:** `{ "email": "juri.demo@temuinrekan.id", "password": "TechLeague2026!", "business_name": "Apotek Sehat Lampung" }` (`business_name` opsional pada `/register`, diabaikan pada `/login`).
+* **Response `200 OK` (login) / `201 Created` (register):**
+```json
+{
+  "workspaceId": "ws_user_4c2a1b9e",
+  "workspace": {
+    "business_name": "Apotek Sehat Lampung",
+    "byok_enabled": false
+  }
+}
+```
+
+### `GET /api/workspace/summary`
+Ringkasan KPI untuk halaman `/dashboard` dan badge angka `PENDING_APPROVAL` di Sidebar.
 * **Response `200 OK`:**
 ```json
 {
-  "plan_tier": "PRO",
-  "sandbox_payment_status": "PAID_SANDBOX",
-  "message": "Simulasi pembayaran Sandbox berhasil. Seluruh fitur paket PRO kini aktif."
+  "counts": {
+    "totalLeads": 12,
+    "qualifiedLeads": 8,
+    "readyProposals": 6,
+    "pendingApprovals": 4,
+    "contactedLeads": 2
+  },
+  "aiConfig": {
+    "modelSource": "SYSTEM",
+    "byokEnabled": false,
+    "dailyCostUsedIdr": 430.5,
+    "dailyCostCapIdr": 20000
+  },
+  "recentRuns": []
 }
 ```
 
@@ -109,7 +150,7 @@ Menghapus seluruh data transaksi pada `workspace_id` aktif dan mengembalikan dat
 ## 4. Agent Orchestration, SSE Streaming & Replay
 
 ### `POST /api/agents/run`
-Memicu eksekusi *pipeline* multi-agen secara *asynchronous*.
+Memicu eksekusi *pipeline* multi-agen secara *asynchronous* (memproses maks. 5 kandidat mitra secara paralel per run, seragam untuk semua pengguna). Untuk mode `UPLOADED_PDF` atau `FILLED_DOCX`, wajib menyertakan `uploadedDocId` **atau** `useDefaultTemplate: true` (menggunakan berkas contoh bawaan).
 * **Request Body:**
 ```json
 {
@@ -117,6 +158,7 @@ Memicu eksekusi *pipeline* multi-agen secara *asynchronous*.
   "scoreThreshold": 65,
   "docMode": "FILLED_DOCX",
   "uploadedDocId": "doc_88a1b2c3",
+  "useDefaultTemplate": false,
   "channel": "WHATSAPP"
 }
 ```
@@ -129,31 +171,34 @@ Memicu eksekusi *pipeline* multi-agen secara *asynchronous*.
 ```
 
 ### `GET /api/agents/runs/:id/stream` (Server-Sent Events)
-Mengalirkan progres agen secara *real-time* ke halaman `/command-center`. Setiap *event* dikirim dalam format `data: <JSON>\n\n`:
+Mengalirkan progres agen secara *real-time* ke halaman `/command-center` (menerima `?workspaceId=<id>` atau header `X-Workspace-Id`). Tipe *event* resmi: `RUBRIC_CREATED`, `TOOL_CALL`, `LEAD_AUDITED`, `DOC_READY`, `DRAFT_STAGED`, `COMPLETE`, dan `ERROR`. Setiap *event* dikirim dalam format `data: <JSON>\n\n`:
 
 ```json
-// Event 1: Rubrik Dinamis terbentuk oleh Orchestrator
+// Event 1: Rubrik Dinamis terbentuk oleh Orchestrator (selaras DynamicRubricSchema)
 {
   "type": "RUBRIC_CREATED",
   "timestamp": "2026-12-20T10:00:02Z",
   "agent": "Mini CEO Orchestrator",
   "payload": {
-    "hard_filters": ["business_status === OPERATIONAL"],
+    "hard_filters": [
+      { "field": "business_status", "expected": "OPERATIONAL", "reason": "Mitra wajib masih aktif beroperasi." },
+      { "field": "min_rating", "expected": "4.0", "reason": "Reputasi minimal rating 4.0." }
+    ],
     "weighted_criteria": [
-      { "name": "Kesesuaian Pabrik/PBF", "weight": 35 },
-      { "name": "Reputasi & Rating", "weight": 25 },
-      { "name": "Kelengkapan Kontak B2B", "weight": 25 },
-      { "name": "Wilayah Lampung", "weight": 15 }
+      { "id": "c1", "name": "Kesesuaian Pabrik/PBF", "type": "SEMANTIC_LLM", "description": "Pabrik farmasi atau PBF resmi, bukan apotek eceran", "weight": 35 },
+      { "id": "c2", "name": "Reputasi & Rating", "type": "NUMERIC_RULE", "description": "Rating dan jumlah ulasan Google Places", "weight": 25 },
+      { "id": "c3", "name": "Kelengkapan Kontak B2B", "type": "NUMERIC_RULE", "description": "Memiliki telepon kantor atau situs resmi", "weight": 25 },
+      { "id": "c4", "name": "Wilayah Lampung", "type": "SEMANTIC_LLM", "description": "Berlokasi di wilayah Lampung", "weight": 15 }
     ]
   }
 }
 
-// Event 2: Eksekusi Tool Call (Auditor / Document / Outreach)
+// Event 2: Eksekusi Tool Call (selaras 7 tool di AGENT_SPEC.md)
 {
   "type": "TOOL_CALL",
   "timestamp": "2026-12-20T10:00:08Z",
   "agent": "Prospect & Auditor Agent",
-  "tool": "search_google_places",
+  "tool": "search_business_directory",
   "status": "done",
   "payload": { "found": 5, "dataSource": "GOOGLE_PLACES" }
 }
@@ -180,14 +225,14 @@ Mengalirkan progres agen secara *real-time* ke halaman `/command-center`. Setiap
 ## 5. Central CRM (Leads) & Documents
 
 ### `GET /api/leads`
-* **Query Params:** `?status=QUALIFIED&minScore=65&search=lampung`
-* **Response `200 OK`:** Array daftar `leads` beserta ringkasan `qualification_score`, `data_source`, dan relasi `latestProposal`.
+* **Query Params:** `?status=QUALIFIED&minScore=65&maxScore=100&dataSource=GOOGLE_PLACES&search=lampung` (`status` mendukung `NEW`, `QUALIFIED`, `DISQUALIFIED`, `DOC_READY`, `CONTACTED`, `FAILED`).
+* **Response `200 OK`:** Array daftar `leads` beserta ringkasan `qualification_score`, `data_source`, `last_run_id`, dan relasi `latestProposal`.
 
 ### `GET /api/leads/:id`
 Mengembalikan detail lengkap 1 calon mitra: `raw_place_data_json`, `rubric_evaluation_json` (lengkap dengan `evidence` per kriteria), `proposals`, dan `outreach_queue`.
 
 ### `POST /api/leads/custom`
-Memasukkan 1 profil bisnis fiktif kustom dari form UI lalu langsung menjalankannya melalui Agent 1–3 untuk membuktikan evaluasi non-*hardcode*.
+Memasukkan 1 profil bisnis fiktif kustom dari form UI lalu langsung menjalankannya melalui Agent 1-3 untuk membuktikan evaluasi non-*hardcode*.
 * **Request Body:**
 ```json
 {
@@ -199,14 +244,18 @@ Memasukkan 1 profil bisnis fiktif kustom dari form UI lalu langsung menjalankann
   "phone": "0721-555123",
   "website": "https://farmanusantara.co.id",
   "goalPrompt": "Cari pabrik obat aktif di Lampung untuk suplai apotek",
-  "docMode": "AI_PDF"
+  "docMode": "AI_PDF",
+  "scoreThreshold": 65,
+  "channel": "WHATSAPP",
+  "uploadedDocId": null
 }
 ```
 * **Response `202 Accepted`:** `{ "runId": "...", "leadId": "..." }`
 
-### `GET /api/proposals` & `GET /api/proposals/:id/file`
-* `GET /api/proposals`: Daftar seluruh dokumen kerja sama untuk halaman `/documents`.
-* `GET /api/proposals/:id/file`: Mengalihkan (*redirect*) atau mengalirkan file `.pdf`/`.docx` dari Supabase Storage.
+### `GET /api/proposals`, `GET /api/proposals/:id` & `GET /api/proposals/:id/file`
+* `GET /api/proposals`: Daftar seluruh dokumen kerja sama untuk halaman `/documents` (mendukung filter `?docMode=AI_PDF`).
+* `GET /api/proposals/:id`: Detail metadata 1 dokumen lengkap dengan `template_variables_json` (Mode 2), `structured_content_json` (Mode 3), `file_url`, dan info mitra terkait untuk `/documents/:id`.
+* `GET /api/proposals/:id/file`: Menerima `?workspaceId=<id>` (atau header `X-Workspace-Id`) lalu mengalihkan (*redirect*) ke signed/public URL Supabase Storage (atau mengalirkan berkas `.pdf`/`.docx`) agar `<iframe>` preview & tautan langsung dari `wa.me` selalu dapat dibuka.
 
 ---
 
@@ -216,8 +265,8 @@ Memasukkan 1 profil bisnis fiktif kustom dari form UI lalu langsung menjalankann
 * **Query Params:** `?status=PENDING_APPROVAL` (untuk `/approvals`) atau `?status=SENT,REJECTED` (untuk `/inbox`).
 
 ### `PATCH /api/outreach/:id`
-Menyimpan edit manual isi pesan oleh pengguna sebelum disetujui.
-* **Request Body:** `{ "draft_message": "Halo Tim PT Farma Nusantara..." }`
+Menyimpan edit manual isi pesan oleh pengguna sebelum disetujui (hanya diizinkan saat `approval_status = 'PENDING_APPROVAL'`).
+* **Request Body:** `{ "draft_message": "Halo Tim PT Farma Nusantara...", "subject": "Penawaran Kerja Sama Suplai Apotek" }` (`subject` opsional, khusus kanal `EMAIL`).
 * **Response `200 OK`:** Objek `outreach_queue` terbarui.
 
 ### `POST /api/outreach/:id/approve` (Single) & `POST /api/outreach/batch-approve` (Batch)
@@ -239,14 +288,16 @@ Menyetujui 1 atau beberapa draf terpilih sekaligus (**FR-03 Hard Lock & FR-04 Op
       "id": "uuid-1",
       "approval_status": "SENT",
       "whatsappPreviewUrl": "https://wa.me/62721555123?text=...",
-      "sandboxStatus": "DELIVERED_TO_SANDBOX"
+      "sandboxStatus": "DELIVERED_TO_SANDBOX",
+      "testEmailStatus": "SENT_VIA_RESEND"
     }
   ]
 }
 ```
+*(Catatan: `whatsappPreviewUrl` bernilai `null` jika mitra tidak memiliki nomor telepon valid; `testEmailStatus` bernilai `"SENT_VIA_RESEND"` | `"SIMULATED_EMAIL_LOGGED"` | `"SKIPPED"`.)*
 
 ### `POST /api/outreach/:id/reject`
-Menolak draf dengan catatan wajib; jika `regenerate: true`, *Outreach Agent* menulis ulang draf (maks. 2x revisi).
+Menolak draf dengan catatan wajib; jika `regenerate: true`, *Outreach Agent* menulis ulang draf (maks. 2x revisi; percobaan ke-3 dibalas `400 MAX_REVISIONS_EXCEEDED`).
 * **Request Body:**
 ```json
 {
@@ -254,4 +305,5 @@ Menolak draf dengan catatan wajib; jika `regenerate: true`, *Outreach Agent* men
   "regenerate": true
 }
 ```
-* **Response `200 OK`:** `{ "status": "REGENERATED", "revision_count": 1, "draft_message": "..." }`
+* **Response `200 OK` (saat `regenerate: true`):** `{ "status": "REGENERATED", "approval_status": "PENDING_APPROVAL", "revision_count": 1, "subject": null, "draft_message": "..." }`
+* **Response `200 OK` (saat `regenerate: false`):** `{ "status": "REJECTED", "approval_status": "REJECTED", "revision_count": 0 }`

@@ -1,6 +1,6 @@
-# UI Design System & Guidelines: TemuinRekan (v1.0)
+# UI Design System & Guidelines: TemuinRekan (v1.1)
 
-Dokumen ini merupakan **Single Source of Truth** untuk sistem desain, token visual, aturan tata letak, komponen, dan animasi pada aplikasi web **TemuinRekan** (React 18, Vite, Tailwind CSS, shadcn/ui, Lucide Icons). Seluruh 14 halaman yang dikerjakan oleh 3 Fullstack Developer wajib mematuhi aturan di bawah ini agar produk terasa satu kesatuan yang rapi, profesional, dan siap penjurian **Tech League 2026**.
+Dokumen ini merupakan **Single Source of Truth** untuk sistem desain, token visual, aturan tata letak, komponen, dan animasi pada aplikasi web **TemuinRekan** (React 18, Vite, Tailwind CSS, shadcn/ui, Lucide Icons, `motion`). Seluruh 14 halaman yang dikerjakan oleh 3 Fullstack Developer wajib mematuhi aturan di bawah ini agar produk terasa satu kesatuan yang rapi, profesional, dan siap penjurian **Tech League 2026**.
 
 ---
 
@@ -8,7 +8,7 @@ Dokumen ini merupakan **Single Source of Truth** untuk sistem desain, token visu
 
 TemuinRekan memadukan kehangatan tata letak editorial modern (terinspirasi dari estetika *Reachable*) dengan ketajaman alat kerja B2B:
 
-1. **Trust Over Hype:** Hindari tema gelap neon/ungu generik khas aplikasi AI. Gunakan kanvas sage lembut (`#F5F9F4`), panel putih bersih (`#FFFFFF`), dan aksen hijau zamrud alami (`#2E7D5B`) untuk membangun rasa aman dan kredibilitas bisnis.
+1. **Trust Over Hype (Single Light Theme Only):** Aplikasi ini **dikunci pada satu tema terang (*Single Light Theme*)**. **DILARANG** menambah *Dark Mode toggle* atau variasi tema gelap/neon ungu generik. Gunakan kanvas sage lembut (`#F5F9F4`), panel putih bersih (`#FFFFFF`), dan aksen hijau zamrud alami (`#2E7D5B`) untuk membangun rasa aman dan kredibilitas bisnis.
 2. **Dual-Mode Visual Continuity:**
    * **Public & Showcase Mode** (`/`, `/login`, `/onboarding`): Lapang, menggunakan *ambient botanical glow*, *white radial dome*, tekstur *subtle noise grain* (`opacity: 0.05–0.06`), dan *headline* ekspresif dengan `Source Serif 4`.
    * **Workspace Precision Mode** (11 halaman di dalam `AppLayout`): Minim dekorasi latar agar fokus pada data CRM, rubrik audit, dokumen, dan persetujuan massal. Identitas visual tetap dijaga lewat warna permukaan, *hairline border* hangat, tipografi, dan *micro-interactions* yang sama.
@@ -50,11 +50,11 @@ Gunakan latar pastel rendah saturasi dengan teks kontras tinggi (rasio kontras m
 
 | Token Semantik | Background | Text Color | Border Opsional | Pemetaan Status TemuinRekan |
 | :--- | :--- | :--- | :--- | :--- |
-| **Route (Success)** | `#DBEDDB` | `#1C6B3A` | `#BFE0C5` | `QUALIFIED`, `COMPLETED`, `SENT`, `DOC_READY`, `PAID_SANDBOX`, Skor `>= 75` |
-| **Caution (Warning)** | `#FBF3DB` | `#7A5A12` | `#EFE0B0` | `PENDING_APPROVAL`, `PARTIAL_SUCCESS`, `SIMULATED_FALLBACK`, Skor `50–74` |
-| **Danger (Error)** | `#FBE9E7` | `#9E2A2B` | `#F4C7C3` | `DISQUALIFIED`, `REJECTED`, `FAILED`, Skor `< 50`, Error `401`/`429` |
+| **Route (Success)** | `#DBEDDB` | `#1C6B3A` | `#BFE0C5` | `QUALIFIED`, `COMPLETED`, `SENT`, `DOC_READY`, Skor `>= score_threshold` (default `>= 65`) |
+| **Caution (Warning)** | `#FBF3DB` | `#7A5A12` | `#EFE0B0` | `PENDING_APPROVAL`, `PARTIAL_SUCCESS`, `SIMULATED_FALLBACK`, Skor `score_threshold - 15` s.d. `score_threshold - 1` (default `50-64`) |
+| **Danger (Error)** | `#FBE9E7` | `#9E2A2B` | `#F4C7C3` | `DISQUALIFIED`, `REJECTED`, `FAILED`, Skor `< score_threshold - 15` (default `< 50`), Error `401`/`429` |
 | **Info (Active/Tech)** | `#E3F2F9` | `#1D5B79` | `#C3E0EE` | `RUNNING`, `CONTACTED`, `BYOK`, `GOOGLE_PLACES`, `AI_PDF` |
-| **Plain (Neutral)** | `#EFEFED` | `#4B4A47` | `#DFDFDC` | `NEW`, `STARTER`, `SYSTEM`, `CUSTOM_INPUT`, `UPLOADED_PDF`, `FILLED_DOCX` |
+| **Plain (Neutral)** | `#EFEFED` | `#4B4A47` | `#DFDFDC` | `NEW`, `SYSTEM`, `CUSTOM_INPUT`, `UPLOADED_PDF`, `FILLED_DOCX` |
 
 ### D. Mapping Token CSS untuk Tailwind & shadcn/ui (`apps/web/src/index.css`)
 
@@ -137,7 +137,7 @@ Radius elemen di dalam harus lebih kecil dari kontainer luarnya (`inner_radius =
 * **Status Tag & Chip Mikro:** `6px` (`rounded-md`)
 * **Tombol Default, Input, Select, Item Sidebar:** `10px` (`rounded-[10px]`)
 * **Kartu Standar, Popover, Tooltip, CTA Hero:** `12px` (`rounded-xl`)
-* **Panel Utama, Modal Dialog, Kartu Paket:** `16px` (`rounded-2xl`)
+* **Panel Utama, Modal Dialog, Kartu Fitur Utama:** `16px` (`rounded-2xl`)
 * **Tile Ikon Utama (*Brand Beacon*):** `18px` (`rounded-[18px]`)
 * **Pill Status / Indicator / Avatar:** `9999px` (`rounded-full`)
 
@@ -170,7 +170,7 @@ Gunakan **border tipis sebagai pemisah utama**, dan **shadow berwarna hijau-aran
 * **Sidebar Kiri (Desktop `>= 1024px`):** Lebar tetap `248px`, latar `#FFFFFF` (atau `#FAFDF9`) dengan `border-r border-[rgba(55,53,47,0.08)]`. Pada mobile/tablet (`< 1024px`), otomatis berubah menjadi `Sheet` (*drawer*) yang dipicu dari TopBar.
   * Terbagi rapi ke dalam **4 grup navigasi** berlabel *kicker* `11px uppercase tracking-wider text-muted-foreground`.
   * Item aktif memakai latar `--brand-tint` (`#E6F1EB`), teks `--brand-primary-hover` (`#256B4C`), *font-medium*, dan ikon berwarna `#2E7D5B`.
-* **TopBar Persisten:** Tinggi `60px`, `sticky top-0 z-30`, latar *frosted glass* `bg-[#F5F9F4]/85 backdrop-blur-md border-b border-[rgba(55,53,47,0.08)]`. Memuat *breadcrumb*/judul halaman di kiri serta indikator `workspace_id`, status paket, badge `System AI / BYOK`, dan tombol **Reset Data Demo** di kanan.
+* **TopBar Persisten:** Tinggi `60px`, `sticky top-0 z-30`, latar *frosted glass* `bg-[#F5F9F4]/85 backdrop-blur-md border-b border-[rgba(55,53,47,0.08)]`. Memuat *breadcrumb*/judul halaman di kiri serta indikator `workspace_id`, badge `System AI / BYOK`, dan tombol **Reset Data Demo** di kanan.
 * **Area Konten Utama:** `max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6`.
 
 ### C. Pola Layout Halaman Operasional
@@ -220,7 +220,7 @@ Jangan membuat komponen form/dialog/tombol mentah dari nol. Kustomisasi komponen
 
 ## 7. Sistem Motion & Micro-Interactions
 
-Animasi berfungsi memberi **umpan balik kausal** (menunjukkan proses berpikir agen, konfirmasi klik, dan alur data), bukan hiasan yang memperlambat kerja pengguna.
+Library animasi resmi proyek adalah **`motion` (`motion/react`)** yang dipadukan dengan CSS transitions ringan. **Dilarang** memasang library animasi tambahan lain (seperti GSAP, Anime.js, atau Lottie) agar bundle tetap ramping. Animasi berfungsi memberi **umpan balik kausal** (menunjukkan proses berpikir agen, konfirmasi klik, dan alur data), bukan hiasan yang memperlambat kerja pengguna.
 
 ### A. Kurva & Durasi Standar
 * **Hover & State Change Cepat:** `150ms–200ms`, `ease-out` (warna tombol, opacity tautan, border input).
@@ -266,7 +266,9 @@ Wajib menghormati preferensi sistem pengguna di `index.css`:
   * Sisakan ruang kosong (*whitespace*) yang cukup; jangan memaksa lebih dari 3–4 metrik dalam satu kartu kecil.
   * Tampilkan angka dengan format Indonesia yang konsisten (`Rp 215,50`, `4,7 ★`, `85/100`) menggunakan `font-mono tabular-nums`.
   * Pastikan seluruh modal dan *dropdown* dapat ditutup dengan tombol `Escape` dan bisa dinavigasi dengan `Tab`.
-* **Don't:**
+* **Don't (Larangan UI & Scope):**
+  * **Jangan** menambahkan *Dark Mode toggle*, kelas `dark:`, atau tema warna alternatif (dikunci pada Single Light Theme).
+  * **Jangan** menambah halaman di luar 14 route pada [PRD.md](./PRD.md), kartu/seksi harga paket aplikasi, simulasi checkout/billing, editor WYSIWYG `.docx`/PDF, papan Kanban *drag-and-drop*, library grafik berat, atau pengalih bahasa (i18n).
   * **Jangan** menggunakan gradasi warna-warni neon (ungu-biru-pink) pada tombol, kartu, atau teks.
   * **Jangan** menumpuk *shadow* tebal berwarna abu-abu gelap (`shadow-xl` default Tailwind) pada kartu statis.
   * **Jangan** membuat *style* badge status sendiri di tiap halaman; selalu impor dari `StatusBadge.tsx` dan `ScoreBadge.tsx`.
