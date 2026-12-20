@@ -183,7 +183,7 @@ Buka menu **Storage -> Buckets -> New bucket**, lalu buat tepat 2 bucket berikut
 
 ## 4. Konfigurasi Supabase Auth & Akun Demo Juri
 
-1. Buka **Authentication -> Providers -> Email**:
+1. Buka **Authentication -> Configuration -> Sign In / Providers -> Email**:
    * Pastikan **Enable Email provider** = **ON**.
    * Atur **Confirm email** = **OFF** agar pengguna/juri yang menguji form `/login` (tab Register) dapat langsung masuk tanpa verifikasi email (sesuai batasan scope [PRD.md Bagian 10](./PRD.md#10-batasan-scope--daftar-larangan-mutlak-out-of-scope--non-goals)).
 2. Buat akun demo resmi di **Authentication -> Users -> Add user -> Create new user**:
@@ -253,8 +253,9 @@ $url = "https://<project-ref>.supabase.co"
 $anonKey = "<anon_public_key>"
 
 # Harus mengembalikan [] (kosong) walaupun tabel sudah berisi data
+# (Untuk key format baru sb_publishable_..., cukup kirim header apikey)
 Invoke-RestMethod -Uri "$url/rest/v1/workspaces?select=*" `
-  -Headers @{ apikey = $anonKey; Authorization = "Bearer $anonKey" }
+  -Headers @{ apikey = $anonKey }
 ```
 
 Hasil yang benar:
