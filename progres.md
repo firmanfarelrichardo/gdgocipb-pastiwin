@@ -1,7 +1,7 @@
 # Laporan Progres Tim TemuinRekan (3 Fullstack Developer)
 
-* **Waktu Pemeriksaan:** 20 Desember 2026, 21.05 WIB
-* **Branch Kerja Utama Tim:** `develop` (`origin/develop` di commit `88fbf41`)
+* **Waktu Pemeriksaan:** 20 Desember 2026, 21.24 WIB
+* **Branch Kerja Utama Tim:** `develop` (`origin/develop` di commit `2c5544e`, PR #5 & #6 merged)
 * **Protokol Merge Tim:** Seluruh branch fitur selanjutnya wajib melalui **GitHub Pull Request ke `develop`** (tanpa merge lokal).
 * **Acuan Dokumen:** `docs/TASKS.md` (v1.2), `docs/TEAM_TASKS_AND_BRANCHES.md`, `docs/TECH_SPEC.md` (v1.1), `docs/API_CONTRACT.md` (v1.1), `docs/Design.md` (v1.1), `docs/SUPABASE_SETUP.md`
 * **Target Code Freeze:** 6 Januari 2027, 23.59 WIB (target unggah aman <= 18.00 WIB; sisa waktu 17 hari)
@@ -13,11 +13,11 @@
 | Slot | Nama Anggota | Tugas Selesai (di `develop`) | Tugas Siap PR / Parsial | Branch Selesai / Aktif | Halaman FE Final | Endpoint API Aktif | Status Saat Ini |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **Bersama** | Semua Anggota | 0 / 1 | 1 (`S0-01` parsial) | - | - | - | Dev 1 + proyek Supabase live sudah siap; slot Dev 2 & Dev 3 serta API key LLM bersama belum diisi |
-| **Dev 1** | **Firman Farel Richardo** | **2 / 10** (`D1-01`, `D1-02`) | **2 siap PR** (`D1-03`, `D1-04`) | 2 selesai, 2 siap PR / 7 | 0 / 5 (`AppLayout` + 5 placeholder) | 1 / 9 (`GET /health`) | **Fase 0 selesai 100%**; `D1-03` & `D1-04` siap merge PR berurutan ke `develop` |
+| **Dev 1** | **Firman Farel Richardo** | **4 / 10** (`D1-01`..`D1-04`) | **2 siap PR** (`D1-05`, `D1-06`) | 4 selesai, 1 PR aktif / 7 | **3 / 5 final** (`/login`, `/onboarding`, `/settings`) | **9 / 9** (`GET /health` + 8 `workspace.ts`) | **Seluruh Sprint 1 Dev 1 selesai & teruji E2E live ke Supabase**; siap lanjut Sprint 2 (`D1-07`, `D1-08`) |
 | **Dev 2** | `[ISI_NAMA_DEV_2]` *(Ramadhani Ahmad / Fayiz Akbar)* | 0 / 11 | 0 | 0 / 7 | 0 / 5 (5 placeholder) | 0 / 7 | Belum mulai; siap checkout dari `develop` untuk `D2-01` & `D2-02` |
 | **Dev 3** | `[ISI_NAMA_DEV_3]` *(Ramadhani Ahmad / Fayiz Akbar)* | 0 / 11 | 1 (`D3-01` infra live siap) | 0 / 7 | 0 / 4 (4 placeholder) | 0 / 9 | Proyek Supabase live (7 tabel + RLS + 2 bucket + akun demo) aktif; `supabase/schema.sql` & `seed.ts` belum masuk repo |
 | **QA & Submission** | Semua Anggota | 0 / 12 | 0 | 0 / 2 | - | - | Menunggu Sprint 2 & 3 |
-| **Total Inti** | **3 Fullstack Dev** | **2 / 45** | **1 siap PR + 2 parsial** | **3 / 23** | **0 / 14 final** *(`AppLayout` + 14 route aktif)* | **1 / 25** | **M0A Lulus; Dev 1 sudah mendahului Sprint 1 (`D1-03`/`D1-04`)** |
+| **Total Inti** | **3 Fullstack Dev** | **4 / 45** | **2 siap PR + 2 parsial** | **5 / 23** | **3 / 14 final** *(`AppLayout` + 14 route aktif)* | **9 / 25** | **Dev 1 tuntas Sprint 1; menunggu Fase 0 Dev 2 & Dev 3 untuk M0B** |
 
 *(Catatan: Di luar 45 tugas inti Fase 0 s.d. Submission, terdapat 2 tugas pasca Code Freeze `POST-01` dan `POST-02`.)*
 
@@ -52,16 +52,16 @@
 
 ### A. Dev 1: Firman Farel Richardo (Platform, Akses, BYOK & LLM Engine)
 
-* **Progres saat ini:** **2 / 10 selesai di `develop`** + **2 / 10 siap PR (`D1-03`, `D1-04`)**.
+* **Progres saat ini:** **4 / 10 selesai di `develop`** (`D1-01`..`D1-04`, PR #5 & #6 merged) + **2 / 10 siap PR (`D1-05`, `D1-06`)**.
 
 | ID | Fase | Branch Resmi | Status | Keterangan / Bukti |
 | :--- | :--- | :--- | :--- | :--- |
 | `D1-01` | Fase 0 | `chore/d1-monorepo-bootstrap` | **SELESAI** | Ter-merge di `develop` (branch remote sudah dibersihkan). |
-| `D1-02` | Fase 0 | `feat/d1-workspace-shell` | **SELESAI** | Ter-merge di `develop` (`88fbf41`): `workspaceSchemas.ts`, 5 provider BYOK, `MAX_CANDIDATES_PER_RUN = 5`, `api.ts` (7/7 test), `useWorkspace.ts`, `AppLayout.tsx` (terverifikasi Playwright 4 viewport, 0 console error). |
-| `D1-03` | Sprint 1 | `feat/d1-security-middleware-crypto` | **SIAP PR** | Selesai di `81cae46` (`crypto.ts` AES-256-GCM, `workspace.ts`, `rateLimit.ts`, 33/33 test pass). Menunggu merge PR di GitHub ke `develop`. |
-| `D1-04` | Sprint 1 | `feat/d1-llm-router` | **SIAP PR** | Selesai (`llmRouter.ts` full 5 provider BYOK, DeepSeek primary, circuit breaker Gemini 15s/429/5xx, self-healing Zod retry maks. 2x, `testLlmConnection`, kalkulator biaya Rupiah; 42/42 test pass). Merge setelah PR `D1-03`. |
-| `D1-05` | Sprint 1 | `feat/d1-workspace-api-auth-settings` | Menunggu `D3-01` `seedWorkspace` | 8 endpoint `routes/workspace.ts`. |
-| `D1-06` | Sprint 1 | `feat/d1-workspace-api-auth-settings` | Menunggu `D1-05` | Halaman `/login`, `/onboarding`, `/settings`. |
+| `D1-02` | Fase 0 | `feat/d1-workspace-shell` | **SELESAI** | Ter-merge di `develop` (`88fbf41`): `workspaceSchemas.ts`, 5 provider BYOK, `MAX_CANDIDATES_PER_RUN = 5`, `api.ts`, `useWorkspace.ts`, `AppLayout.tsx`. |
+| `D1-03` | Sprint 1 | `feat/d1-security-middleware-crypto` | **SELESAI (PR #5)** | Merged ke `develop` (`e344f9b`): `crypto.ts` AES-256-GCM, `workspace.ts`, `rateLimit.ts`. |
+| `D1-04` | Sprint 1 | `feat/d1-llm-router` | **SELESAI (PR #6)** | Merged ke `develop` (`2c5544e`): `llmRouter.ts` full 5 provider BYOK, DeepSeek primary, circuit breaker Gemini 15s, Zod retry maks. 2x, `testLlmConnection`. |
+| `D1-05` | Sprint 1 | `feat/d1-workspace-api-auth-settings` | **SIAP PR** | 8 endpoint `routes/workspace.ts` + `workspaceSeed.ts` (fallback sampai `D3-01` merge), teruji E2E live ke Supabase + bukti RLS *deny-all*. |
+| `D1-06` | Sprint 1 | `feat/d1-workspace-api-auth-settings` | **SIAP PR** | 3 halaman E2E (`/login`, `/onboarding`, `/settings`) terhubung penuh ke API & teruji Playwright 4 viewport (0 console error). |
 | `D1-07` | Sprint 2 | `feat/d1-dashboard-landing` | Belum Mulai | Halaman `/dashboard`. |
 | `D1-08` | Sprint 2 | `feat/d1-dashboard-landing` | Belum Mulai | Halaman publik `/` (Landing Page). |
 | `D1-09` | Sprint 2 | `chore/d1-backend-deploy-hardening` | Belum Mulai | Deploy `apps/api` ke Railway / Cloud Run + SSE anti-buffering. |
