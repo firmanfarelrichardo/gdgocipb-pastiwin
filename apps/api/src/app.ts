@@ -4,10 +4,12 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { AppError } from './lib/errors.js';
+import { createWorkspaceRouter } from './routes/workspace.js';
 
 export interface CreateAppOptions {
   allowedOrigins: string[];
   mountRoutes?: (app: Express) => void;
+  disableDefaultRoutes?: boolean;
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -45,6 +47,10 @@ export function createApp(options: CreateAppOptions): Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  if (!options.disableDefaultRoutes) {
+    app.use('/api/workspace', createWorkspaceRouter());
+  }
 
   if (options.mountRoutes) {
     options.mountRoutes(app);

@@ -114,15 +114,15 @@ Seluruh keputusan di bawah **sudah dikunci dan disinkronkan** di [PRD.md](./PRD.
   * *DoD:* Layout dasar mengikuti [Design.md](./Design.md) rapi di desktop & mobile; error `401 UNAUTHORIZED`, `401 BYOK_INVALID_KEY`, dan `429 RATE_LIMIT_EXCEEDED` ter-parse dengan benar.
 
 #### Sprint 1 (22-25 Des)
-* [ ] **D1-03** *(P0)*: Buat `apps/api/src/middleware/workspace.ts` (ekstrak `X-Workspace-Id` / cookie / query param `?workspaceId=` untuk SSE & `/proposals/:id/file`, validasi ke tabel `workspaces`, balas `401 UNAUTHORIZED`), `apps/api/src/middleware/rateLimit.ts` (10 run/jam/IP + cek `DAILY_COST_CAP_IDR` Rp 20.000/hari untuk sesi `SYSTEM`, lewati untuk `BYOK`, balas `429 RATE_LIMIT_EXCEEDED`), dan `apps/api/src/lib/crypto.ts` (AES-256-GCM random IV 12-byte, format `iv:authTag:ciphertext` base64, helper `maskApiKey`).
+* [x] **D1-03** *(P0)*: Buat `apps/api/src/middleware/workspace.ts` (ekstrak `X-Workspace-Id` / cookie / query param `?workspaceId=` untuk SSE & `/proposals/:id/file`, validasi ke tabel `workspaces`, balas `401 UNAUTHORIZED`), `apps/api/src/middleware/rateLimit.ts` (10 run/jam/IP + cek `DAILY_COST_CAP_IDR` Rp 20.000/hari untuk sesi `SYSTEM`, lewati untuk `BYOK`, balas `429 RATE_LIMIT_EXCEEDED`), dan `apps/api/src/lib/crypto.ts` (AES-256-GCM random IV 12-byte, format `iv:authTag:ciphertext` base64, helper `maskApiKey`).
   * *DoD:* Request ke-11/jam mengembalikan `429`; `decrypt(encrypt(x)) === x`; key asli tidak pernah muncul di log/response.
-* [ ] **D1-04** *(P0, v1 siap 22 Des!)*: Bangun `apps/api/src/lib/llmRouter.ts`:
+* [x] **D1-04** *(P0, v1 siap 22 Des!)*: Bangun `apps/api/src/lib/llmRouter.ts`:
   * **Tahap cepat (22 Des):** Ekspor `generateStructuredJson` dengan `deepseek-chat` / `deepseek-reasoner` + pembersihan code fence + **self-healing Zod retry maks. 2x** agar Dev 2 & Dev 3 langsung bisa menguji agen mereka.
   * **Tahap lengkap (24 Des):** Tambah adapter 5 provider (`deepseek`, `openai`, `openrouter`, `gemini`, `anthropic`), override BYOK (error terklasifikasi `BYOK_INVALID_KEY`), timeout 15 detik + **Circuit Breaker Tier 3** otomatis ke `gemini-2.5-flash` pada `429`/`5xx`/timeout, `testLlmConnection({ provider, apiKey, model })`, serta kalkulator `token_usage_json` & `estimated_cost_idr`.
   * *DoD:* Lulus skrip uji untuk DeepSeek, simulasi fallback Gemini, Zod retry, dan minimal 1 provider BYOK.
-* [ ] **D1-05** *(P0, dep: D3-01 untuk `seedWorkspace`)*: Implementasikan `apps/api/src/routes/workspace.ts` (8 endpoint): `POST /judge-login`, `POST /auth/login`, `POST /auth/register`, `GET /settings`, `PATCH /settings` (enkripsi BYOK, kembalikan `byok_api_key_masked`), `POST /settings/test-llm`, `POST /reset`, dan `GET /summary`.
+* [x] **D1-05** *(P0, dep: D3-01 untuk `seedWorkspace`)*: Implementasikan `apps/api/src/routes/workspace.ts` (8 endpoint): `POST /judge-login`, `POST /auth/login`, `POST /auth/register`, `GET /settings`, `PATCH /settings` (enkripsi BYOK, kembalikan `byok_api_key_masked`), `POST /settings/test-llm`, `POST /reset`, dan `GET /summary`.
   * *DoD:* Dua sesi `judge-login` menghasilkan `workspace_id` terpisah dan tidak bisa saling membaca data (FR-05).
-* [ ] **D1-06** *(P0)*: Bangun 3 halaman FE terhubung langsung ke `routes/workspace.ts`:
+* [x] **D1-06** *(P0)*: Bangun 3 halaman FE terhubung langsung ke `routes/workspace.ts`:
   * **Halaman 2 (`/login`):** `LoginPage.tsx` (tab Login & Register, kotak kredensial demo `juri.demo@temuinrekan.id` / `TechLeague2026!`, tombol utama **Masuk sebagai Juri (1-Click)**).
   * **Halaman 3 (`/onboarding`):** `OnboardingPage.tsx` (wizard 1 langkah opsional: nama bisnis, bidang usaha, pemilik, kontak + tombol "Lewati").
   * **Halaman 14 (`/settings`):** `SettingsPage.tsx` (2 tab: Profil Bisnis & `test_email`; API Key & Custom Model BYOK dengan masked key, **Test Connection**, dan tombol **Kembali ke System AI**).
