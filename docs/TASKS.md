@@ -84,7 +84,7 @@ Seluruh keputusan di bawah **sudah dikunci dan disinkronkan** di [PRD.md](./PRD.
 
 | Milestone | Tanggal & Jam | Kriteria Lulus (Exit Criteria) |
 | :--- | :--- | :--- |
-| **M0A: Repo Jalan** | 20 Des 2026, 18.00 WIB | `D1-01` ter-merge ke `main` (monorepo + Express + Vite/shadcn/`motion`/token `Design.md`); Dev 2 & Dev 3 langsung bisa `npm run dev`. |
+| **M0A: Repo Jalan** | 20 Des 2026, 18.00 WIB | `D1-01` ter-merge ke `develop` (monorepo + Express + Vite/shadcn/`motion`/token `Design.md`); Dev 2 & Dev 3 langsung bisa `npm run dev`. |
 | **M0B: Fondasi Siap** | 21 Des 2026, 21.00 WIB | Supabase aktif (7 tabel + RLS *deny-all*, 2 bucket, akun demo, `seedWorkspace`), `packages/shared` + fixture JSON + `AppLayout` shell ter-merge. |
 | **M1: 7 Halaman E2E** | 25 Des 2026, 21.00 WIB | 7 halaman jalan E2E dengan data nyata/seed (`/login`, `/onboarding`, `/settings`, `/leads`, `/leads/:id`, `/documents`, `/documents/:id`); `llmRouter`, `placesClient`, `docProcessor`, `orchestrator`, dan `auditorAgent` lulus tes mandiri. |
 | **M2: Feature Freeze** | 31 Des 2026, 18.00 WIB | Seluruh **14 halaman** & **3 preset demo** berjalan E2E (`prompt` -> Rubrik -> Dokumen -> Batch Approval -> Sandbox Inbox) dalam **< 45 detik** (pipeline AI); staging Vercel + Railway/Cloud Run online. |
@@ -108,8 +108,8 @@ Seluruh keputusan di bawah **sudah dikunci dan disinkronkan** di [PRD.md](./PRD.
 ### B. Dev 1 (Firman Farel Richardo): Platform, Akses, BYOK & LLM Engine (Fullstack)
 
 #### Fase 0 (20-21 Des)
-* [ ] **D1-01** *(P0, target: 20 Des 18.00 WIB)*: Bootstrap monorepo (`package.json` root `npm workspaces`, `tsconfig.base.json`, `.gitignore`, `LICENSE` MIT, skrip `dev`/`build`/`typecheck`, `.env.example` untuk `apps/api` termasuk `RESEND_API_KEY` opsional dan `apps/web`), Express minimal (`index.ts`, `config/env.ts` Zod, `config/supabase.ts`, CORS, `helmet`, error handler terstandar, `GET /health`), dan `apps/web` (React 18 + Vite + TS + Tailwind + React Router + **`motion`** + token CSS/font/`prefers-reduced-motion` dari [Design.md](./Design.md) di `index.css` + install komponen dasar shadcn/ui: `button`, `card`, `input`, `textarea`, `label`, `select`, `tabs`, `badge`, `dialog`, `checkbox`, `slider`, `table`, `skeleton`, `sonner`, `dropdown-menu`, `separator`, `sheet` + 14 route placeholder).
-  * *DoD:* `npm run dev` menjalankan `apps/api` (`4000`) dan `apps/web` (`5173`); tema terang `#F5F9F4` + `#2E7D5B` aktif; `GET /health` mengembalikan `200 OK`; langsung merge ke `main` agar Dev 2 & Dev 3 tidak menunggu.
+* [x] **D1-01** *(P0, target: 20 Des 18.00 WIB)*: Bootstrap monorepo (`package.json` root `npm workspaces`, `tsconfig.base.json`, `.gitignore`, `LICENSE` MIT, skrip `dev`/`build`/`typecheck`, `.env.example` untuk `apps/api` termasuk `RESEND_API_KEY` opsional dan `apps/web`), Express minimal (`index.ts`, `config/env.ts` Zod, `config/supabase.ts`, CORS, `helmet`, error handler terstandar, `GET /health`), dan `apps/web` (React 18 + Vite + TS + Tailwind + React Router + **`motion`** + token CSS/font/`prefers-reduced-motion` dari [Design.md](./Design.md) di `index.css` + install komponen dasar shadcn/ui: `button`, `card`, `input`, `textarea`, `label`, `select`, `tabs`, `badge`, `dialog`, `checkbox`, `slider`, `table`, `skeleton`, `sonner`, `dropdown-menu`, `separator`, `sheet` + 14 route placeholder).
+  * *DoD:* `npm run dev` menjalankan `apps/api` (`4000`) dan `apps/web` (`5173`); tema terang `#F5F9F4` + `#2E7D5B` aktif; `GET /health` mengembalikan `200 OK`; langsung merge ke `develop` agar Dev 2 & Dev 3 tidak menunggu.
 * [ ] **D1-02** *(P0, target: 21 Des)*: Buat `packages/shared/src/schemas/workspaceSchemas.ts`, daftar 5 provider BYOK, `MAX_CANDIDATES_PER_RUN = 5`, & model rekomendasi di `packages/shared/src/constants.ts`, `apps/web/src/lib/api.ts` (fetch wrapper otomatis menyisipkan `X-Workspace-Id` & parser error terstandar), `apps/web/src/hooks/useWorkspace.ts` (state sesi, profil, BYOK, `pendingApprovalCount`, `refreshPendingCount`, `logout`, `resetDemo`), serta `apps/web/src/components/AppLayout.tsx` (Sidebar 4 grup collapsible di mobile + badge `PENDING_APPROVAL`, TopBar frosted glass persisten dengan `workspace_id`, badge `System AI`/`BYOK`, dan tombol **Reset Data Demo** 1 klik).
   * *DoD:* Layout dasar mengikuti [Design.md](./Design.md) rapi di desktop & mobile; error `401 UNAUTHORIZED`, `401 BYOK_INVALID_KEY`, dan `429 RATE_LIMIT_EXCEEDED` ter-parse dengan benar.
 
@@ -308,8 +308,8 @@ export interface DocumentModeValue {
 
 ## 7. Aturan Git, Konsistensi UI & Ritme Kerja
 
-1. **Branching:** `main` harus selalu bisa di-build. Gunakan branch `feat/d1-...`, `feat/d2-...`, `feat/d3-...`, `fix/...`, atau `docs/...`.
-2. **Merge harian:** Merge PR kecil ke `main` minimal 1x sehari agar konflik tidak menumpuk. Perubahan pada `packages/shared` atau kontrak di Bagian 6 wajib dikonfirmasi 2 rekan lain.
+1. **Branching:** `develop` adalah branch utama tim dan harus selalu bisa di-build. Gunakan branch fitur `feat/d1-...`, `feat/d2-...`, `feat/d3-...`, `fix/...`, atau `docs/...`.
+2. **Merge harian:** Merge PR kecil ke `develop` minimal 1x sehari agar konflik tidak menumpuk. Perubahan pada `packages/shared` atau kontrak di Bagian 6 wajib dikonfirmasi 2 rekan lain.
 3. **Format Commit:** Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`).
 4. **Konsistensi UI 3 Fullstack:** Patuhi [Design.md](./Design.md) (*Single Light Theme* tanpa *Dark Mode*). Jangan membuat style tombol/tabel/modal dari nol. Selalu pakai komponen shadcn/ui dari `apps/web/src/components/ui/`, `motion` untuk animasi, serta komponen bersama (`StatusBadge`, `ScoreBadge`, `EmptyState`, `LoadingSkeleton`, `ErrorAlert`).
 5. **Keamanan & Scope Lock:** Dilarang keras meng-commit `.env`, API key, `SUPABASE_SERVICE_ROLE_KEY`, atau folder scratch `.agents/`. Dilarang menambah fitur/library di luar [PRD.md Bagian 10](./PRD.md#10-batasan-scope--daftar-larangan-mutlak-out-of-scope--non-goals).

@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
 
-# Build outputs
+# Build outputs & caches
 dist/
 build/
+.vite/
 *.tsbuildinfo
 
 # Environment secrets (never commit .env files)
