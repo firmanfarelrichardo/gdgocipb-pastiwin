@@ -372,10 +372,10 @@ export function DashboardPage() {
             Riwayat Eksekusi Agen Terakhir
           </h2>
           <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-1">
                 <CardTitle className="flex items-center gap-2">
-                  <History className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                  <History className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
                   <span>5 Eksekusi Agen Terakhir</span>
                 </CardTitle>
                 <CardDescription>
@@ -383,7 +383,7 @@ export function DashboardPage() {
                   memanggil LLM.
                 </CardDescription>
               </div>
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="ghost" size="sm" className="w-fit shrink-0">
                 <Link to="/runs">Lihat Semua</Link>
               </Button>
             </CardHeader>
@@ -414,43 +414,46 @@ export function DashboardPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Target Prompt</TableHead>
-                      <TableHead>Mode</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Durasi</TableHead>
-                      <TableHead className="text-right">Biaya</TableHead>
-                      <TableHead className="text-right">Aksi</TableHead>
+                      <TableHead className="px-3">Target Prompt</TableHead>
+                      <TableHead className="px-2.5">Mode</TableHead>
+                      <TableHead className="px-2.5">Status</TableHead>
+                      <TableHead className="px-2.5 text-right">Durasi</TableHead>
+                      <TableHead className="px-2.5 text-right">Biaya</TableHead>
+                      <TableHead className="px-3 text-right">Aksi</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {recentRuns.map((run) => (
                       <TableRow key={run.id}>
-                        <TableCell className="max-w-[240px]">
+                        <TableCell className="max-w-[180px] px-3 xl:max-w-[210px]">
                           <p className="truncate font-medium text-ink-primary" title={run.goal_prompt}>
                             {run.goal_prompt}
                           </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                          <p
+                            className="mt-0.5 truncate font-mono text-[11px] text-ink-muted"
+                            title={`${formatTimestamp(run.created_at)} · ${run.model_used}`}
+                          >
                             {formatTimestamp(run.created_at)} · {run.model_used}
                           </p>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap px-2.5">
                           <Badge variant={run.doc_mode === 'AI_PDF' ? 'info' : 'plain'}>
                             {docModeLabel(run.doc_mode)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="whitespace-nowrap px-2.5">
                           <Badge variant={runStatusBadgeVariant(run.status)}>
                             {runStatusLabel(run.status)}
                           </Badge>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-secondary">
+                        <TableCell className="whitespace-nowrap px-2.5 text-right font-mono text-xs tabular-nums text-ink-secondary">
                           {formatDuration(run.duration_ms)}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-ink-primary">
+                        <TableCell className="whitespace-nowrap px-2.5 text-right font-mono text-xs tabular-nums text-ink-primary">
                           {formatIdr(run.estimated_cost_idr)}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
-                          <Button asChild variant="ghost" size="sm" className="h-8 px-2.5 text-xs">
+                        <TableCell className="whitespace-nowrap px-3 text-right">
+                          <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
                             <Link to={`/runs/${run.id}`}>Trace</Link>
                           </Button>
                         </TableCell>
@@ -480,9 +483,9 @@ export function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2 rounded-xl border border-[rgba(55,53,47,0.08)] bg-surface-subtle p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <span className="text-ink-muted">Pemakaian System AI hari ini</span>
-                  <span className="font-mono font-medium tabular-nums text-ink-primary">
+                  <span className="whitespace-nowrap font-mono font-medium tabular-nums text-ink-primary">
                     {formatIdr(aiConfig.dailyCostUsedIdr)} / {formatIdr(aiConfig.dailyCostCapIdr)}
                   </span>
                 </div>
