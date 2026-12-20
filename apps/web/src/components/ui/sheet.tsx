@@ -32,32 +32,73 @@ const sheetVariants = cva(
         top: 'inset-x-0 top-0 max-h-[85dvh] border-b border-[rgba(55,53,47,0.08)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
         bottom:
           'inset-x-0 bottom-0 max-h-[85dvh] border-t border-[rgba(55,53,47,0.08)] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-        left: 'inset-y-0 left-0 h-[100dvh] w-[85vw] max-w-[280px] border-r border-[rgba(55,53,47,0.08)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
-        right:
-          'inset-y-0 right-0 h-[100dvh] w-[85vw] max-w-sm border-l border-[rgba(55,53,47,0.08)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+        left: 'data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+        right: 'data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+      },
+      floating: {
+        true: '',
+        false: '',
       },
     },
+    compoundVariants: [
+      {
+        side: 'left',
+        floating: false,
+        className:
+          'inset-y-0 left-0 h-[100dvh] w-[85vw] max-w-[280px] border-r border-[rgba(55,53,47,0.08)]',
+      },
+      {
+        side: 'right',
+        floating: false,
+        className:
+          'inset-y-0 right-0 h-[100dvh] w-[85vw] max-w-sm border-l border-[rgba(55,53,47,0.08)]',
+      },
+      {
+        side: 'left',
+        floating: true,
+        className:
+          'left-3 top-3 sm:left-4 sm:top-4 h-fit max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-1.5rem),276px)] sm:w-[280px] overflow-hidden rounded-[22px] border border-white/[0.12] shadow-[0_24px_60px_-18px_rgba(12,24,19,0.58),0_8px_22px_-8px_rgba(12,24,19,0.32)]',
+      },
+      {
+        side: 'right',
+        floating: true,
+        className:
+          'right-3 top-3 sm:right-4 sm:top-4 h-fit max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-1.5rem),340px)] overflow-hidden rounded-[22px] border border-[rgba(55,53,47,0.1)] shadow-[0_24px_60px_-18px_rgba(12,24,19,0.28)]',
+      },
+    ],
     defaultVariants: {
       side: 'left',
+      floating: false,
     },
   },
 );
 
 interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {}
+    VariantProps<typeof sheetVariants> {
+  tone?: 'light' | 'rail';
+}
 
 const SheetContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   SheetContentProps
->(({ side = 'left', className, children, ...props }, ref) => (
+>(({ side = 'left', floating = false, tone = 'light', className, children, ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
-    <DialogPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
+    <DialogPrimitive.Content
+      ref={ref}
+      className={cn(sheetVariants({ side, floating }), className)}
+      {...props}
+    >
       {children}
       <DialogPrimitive.Close
         aria-label="Tutup panel"
-        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-brand-tint/60 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+        className={cn(
+          'absolute right-3.5 top-3.5 inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none',
+          tone === 'rail'
+            ? 'text-rail-muted hover:bg-rail-surface hover:text-white focus-visible:ring-2 focus-visible:ring-white/60'
+            : 'text-ink-muted hover:bg-brand-tint/60 hover:text-ink-primary focus-visible:ring-4 focus-visible:ring-primary/20',
+        )}
       >
         <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </DialogPrimitive.Close>

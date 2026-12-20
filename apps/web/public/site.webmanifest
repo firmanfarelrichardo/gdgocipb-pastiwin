@@ -1,0 +1,16 @@
+{
+  "name": "TemuinRekan | Sistem Operasi Multi-Agen B2B",
+  "short_name": "TemuinRekan",
+  "description": "Platform kolaborasi Human-AI multi-agen untuk pencarian, kualifikasi dinamis, personalisasi dokumen kerja sama, dan penawaran mitra B2B dengan Batch Human Approval Gate.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F9F4",
+  "theme_color": "#2E7D5B",
+  "icons": [
+    {
+      "src": "/assets/brand/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

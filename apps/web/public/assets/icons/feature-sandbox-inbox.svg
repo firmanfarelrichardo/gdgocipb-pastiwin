@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Sandbox Inbox and Delivery Logs">
+  <!-- Contained sandbox tray -->
+  <path
+    d="M5 17.5L7.8 8.5C8.1 7.3 9.2 6.5 10.4 6.5H21.6C22.8 6.5 23.9 7.3 24.2 8.5L27 17.5V23.5C27 24.9 25.9 26 24.5 26H7.5C6.1 26 5 24.9 5 23.5V17.5Z"
+    fill="#FFFFFF"
+    stroke="#37352F"
+    stroke-width="1.75"
+    stroke-linejoin="round"
+  />
+  <!-- Tray recess -->
+  <path
+    d="M5 17.5H11.5L13.2 20.5H18.8L20.5 17.5H27"
+    fill="#E6F1EB"
+    stroke="#37352F"
+    stroke-width="1.75"
+    stroke-linejoin="round"
+  />
+  <!-- Safe payload check inside tray -->
+  <path
+    d="M13.2 12.2L15.1 14.1L19.1 10.1"
+    stroke="#2E7D5B"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

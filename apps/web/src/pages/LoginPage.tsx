@@ -4,22 +4,19 @@ import {
 } from '@temuinrekan/shared';
 import {
   AlertCircle,
-  CheckCircle2,
   KeyRound,
   Loader2,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
+import { BrandLogo, FeatureIcon } from '@/components/brand';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
@@ -144,20 +141,16 @@ export function LoginPage() {
         <div className="absolute -left-24 top-8 h-80 w-80 rounded-full bg-[#B5D98C] opacity-[0.17] blur-[80px]" />
         <div className="absolute right-0 top-1/4 h-96 w-96 rounded-full bg-[#8CC5A6] opacity-[0.16] blur-[80px]" />
         <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-[#C6E4F1] opacity-[0.16] blur-[80px]" />
+        <div className="editorial-grain absolute inset-0 opacity-[0.05]" />
       </div>
 
       <header className="relative z-10 border-b border-[rgba(55,53,47,0.08)] bg-[#F5F9F4]/85 backdrop-blur-md">
         <div className="mx-auto flex h-[60px] w-full max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2.5 rounded-[8px] py-1 focus-visible:outline-none"
+            className="flex min-w-0 items-center rounded-[8px] py-1 focus-visible:outline-none"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary font-serif text-sm font-semibold text-white shadow-surface-1">
-              TR
-            </span>
-            <span className="truncate font-serif text-lg font-medium tracking-[-0.02em]">
-              TemuinRekan
-            </span>
+            <BrandLogo size="sm" />
           </Link>
           <Button asChild variant="secondary" size="sm">
             <Link to="/">Kembali ke Beranda</Link>
@@ -166,93 +159,79 @@ export function LoginPage() {
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-1 items-center px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid w-full grid-cols-1 items-stretch gap-6 rounded-[28px] bg-rail p-3 shadow-surface-2 lg:grid-cols-12 lg:gap-0 lg:p-3">
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
-            className="min-w-0 space-y-6 lg:col-span-5"
+            className="flex min-w-0 flex-col justify-between space-y-6 p-4 text-rail-ink sm:p-6 lg:col-span-5 lg:p-7"
           >
             <div className="space-y-3">
-              <Badge variant="default">Akses Penuh Seragam</Badge>
-              <h1 className="font-serif text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-ink-primary sm:text-[42px]">
+              <h1 className="font-serif text-[30px] font-medium leading-[1.15] tracking-[-0.025em] text-white sm:text-[38px]">
                 Kualifikasi mitra B2B dengan{' '}
-                <span className="italic text-primary underline decoration-brand-highlight decoration-4 underline-offset-4">
-                  kendali penuh
-                </span>{' '}
-                manusia.
+                <span className="italic text-[#B5D98C]">kendali penuh</span> manusia.
               </h1>
-              <p className="text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
-                Setiap sesi demo mendapat <code className="font-mono text-xs">workspace_id</code>{' '}
-                terisolasi berisi 3 contoh mitra, akses penuh ke 3 mode dokumen, BYOK terenkripsi,
-                dan Batch Human Approval Gate.
+              <p className="text-sm text-rail-muted">
+                Workspace terisolasi per sesi, 3 mode dokumen, dan BYOK terenkripsi.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-brand-highlight bg-white/95 p-5 shadow-surface-1">
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-primary">
-                  <ShieldCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1 space-y-1">
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-white p-5 text-ink-primary shadow-surface-1">
+                <div className="flex items-center gap-3">
+                  <FeatureIcon name="feature-judge-isolation" framed size={24} />
                   <h2 className="text-[15px] font-semibold text-ink-primary">
-                    Akses Tercepat Dewan Juri
+                    Akses Instan Dewan Juri
                   </h2>
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    Langsung membuat workspace demo terpisah tanpa registrasi, lengkap dengan tombol
-                    Reset Data Demo 1 klik.
-                  </p>
                 </div>
-              </div>
 
-              <Button
-                type="button"
-                size="lg"
-                className="mt-4 w-full"
-                onClick={() => void handleJudgeLogin()}
-                disabled={busy}
-              >
-                {isJudgeLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Menyiapkan Workspace Demo...</span>
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Masuk sebagai Juri (1-Click)</span>
-                  </>
-                )}
-              </Button>
-            </div>
-
-            <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-surface-subtle p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                  <KeyRound className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Akun Demo Standar</span>
-                </p>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 min-h-[34px] px-2.5 text-xs"
-                  onClick={fillDemoCredentials}
+                  size="lg"
+                  className="mt-4 w-full rounded-full"
+                  onClick={() => void handleJudgeLogin()}
                   disabled={busy}
                 >
-                  Isi ke Form Login
+                  {isJudgeLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Menyiapkan Workspace Demo...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Masuk sebagai Juri (1-Click)</span>
+                    </>
+                  )}
                 </Button>
               </div>
-              <dl className="mt-2.5 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">
-                <div className="min-w-0 rounded-lg border border-[rgba(55,53,47,0.08)] bg-white px-2.5 py-2">
-                  <dt className="text-[11px] text-ink-muted">Email</dt>
-                  <dd className="truncate font-medium text-ink-primary">{DEMO_EMAIL}</dd>
+
+              <div className="rounded-2xl border border-white/10 bg-rail-surface p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-rail-muted">
+                    <KeyRound className="h-3.5 w-3.5 text-[#B5D98C]" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Akun Demo Standar</span>
+                  </p>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-[32px] items-center rounded-full bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+                    onClick={fillDemoCredentials}
+                    disabled={busy}
+                  >
+                    Isi ke Form Login
+                  </button>
                 </div>
-                <div className="min-w-0 rounded-lg border border-[rgba(55,53,47,0.08)] bg-white px-2.5 py-2">
-                  <dt className="text-[11px] text-ink-muted">Password</dt>
-                  <dd className="truncate font-medium text-ink-primary">{DEMO_PASSWORD}</dd>
-                </div>
-              </dl>
+                <dl className="mt-2.5 grid grid-cols-1 gap-1.5 font-mono text-xs sm:grid-cols-2">
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-rail px-2.5 py-2">
+                    <dt className="text-[11px] text-rail-muted">Email</dt>
+                    <dd className="truncate font-medium text-white">{DEMO_EMAIL}</dd>
+                  </div>
+                  <div className="min-w-0 rounded-xl border border-white/10 bg-rail px-2.5 py-2">
+                    <dt className="text-[11px] text-rail-muted">Password</dt>
+                    <dd className="truncate font-medium text-white">{DEMO_PASSWORD}</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
           </motion.section>
 
@@ -260,15 +239,11 @@ export function LoginPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}
-            className="min-w-0 lg:col-span-7"
+            className="flex min-w-0 lg:col-span-7"
           >
-            <Card className="shadow-surface-2">
+            <Card className="flex w-full flex-col justify-center rounded-[22px] border-0 shadow-none">
               <CardHeader>
-                <CardTitle>Masuk atau Buat Akun Bisnis</CardTitle>
-                <CardDescription>
-                  Gunakan akun demo standar atau daftarkan akun baru untuk menyimpan profil bisnis
-                  dan konfigurasi BYOK Anda.
-                </CardDescription>
+                <CardTitle>Masuk atau Daftar</CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
                 {errorMessage ? (
@@ -377,38 +352,21 @@ export function LoginPage() {
                           required
                           disabled={busy}
                         />
-                        <p className="text-xs text-ink-muted">
-                          Gunakan minimal 8 karakter. Akun langsung aktif tanpa langkah verifikasi
-                          email.
-                        </p>
                       </div>
 
                       <Button type="submit" variant="secondary" className="w-full" disabled={busy}>
                         {isSubmitting && activeTab === 'register' ? (
                           <>
                             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                            <span>Mendaftarkan Workspace...</span>
+                            <span>Mendaftarkan...</span>
                           </>
                         ) : (
-                          <span>Buat Akun & Lanjut Onboarding</span>
+                          <span>Buat Akun</span>
                         )}
                       </Button>
                     </form>
                   </TabsContent>
                 </Tabs>
-
-                <Separator />
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    Isolasi data per workspace
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    Pengiriman terkunci di Sandbox Approval Gate
-                  </span>
-                </div>
               </CardContent>
             </Card>
           </motion.section>

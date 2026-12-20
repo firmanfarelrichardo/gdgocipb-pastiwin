@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 import { WorkspaceProvider } from '@/hooks/useWorkspace';
+import { DemoDataProvider } from '@/mocks/demoStore';
 import { ApprovalsPage } from '@/pages/ApprovalsPage';
 import { CommandCenterPage } from '@/pages/CommandCenterPage';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -47,28 +48,30 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <WorkspaceProvider>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/onboarding" element={<OnboardingPage />} />
+        <DemoDataProvider>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
 
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/command-center" element={<CommandCenterPage />} />
-            <Route path="/runs" element={<RunsHistoryPage />} />
-            <Route path="/runs/:id" element={<RunDetailPage />} />
-            <Route path="/leads" element={<LeadsDirectoryPage />} />
-            <Route path="/leads/:id" element={<LeadDetailPage />} />
-            <Route path="/documents" element={<DocumentsLibraryPage />} />
-            <Route path="/documents/:id" element={<DocumentPreviewPage />} />
-            <Route path="/approvals" element={<ApprovalsPage />} />
-            <Route path="/inbox" element={<InboxPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Route>
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/command-center" element={<CommandCenterPage />} />
+              <Route path="/runs" element={<RunsHistoryPage />} />
+              <Route path="/runs/:id" element={<RunDetailPage />} />
+              <Route path="/leads" element={<LeadsDirectoryPage />} />
+              <Route path="/leads/:id" element={<LeadDetailPage />} />
+              <Route path="/documents" element={<DocumentsLibraryPage />} />
+              <Route path="/documents/:id" element={<DocumentPreviewPage />} />
+              <Route path="/approvals" element={<ApprovalsPage />} />
+              <Route path="/inbox" element={<InboxPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-        <Toaster />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+          <Toaster />
+        </DemoDataProvider>
       </WorkspaceProvider>
     </MotionConfig>
   );

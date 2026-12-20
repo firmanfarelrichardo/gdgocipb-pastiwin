@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Live Execution Trace and Replay">
+  <!-- Vertical execution timeline -->
+  <path d="M9.5 7V25" stroke="#CFE4D8" stroke-width="2" stroke-linecap="round" />
+  <!-- Completed step -->
+  <circle cx="9.5" cy="8.5" r="2.6" fill="#2E7D5B" />
+  <rect x="15" y="6.75" width="12" height="3.5" rx="1.4" fill="#E6F1EB" stroke="#37352F" stroke-width="1.4" />
+  <!-- Active live pulse step -->
+  <circle cx="9.5" cy="16" r="4.2" fill="#E6F1EB" />
+  <circle cx="9.5" cy="16" r="2.2" fill="#2E7D5B" />
+  <rect x="15" y="14.25" width="13" height="3.5" rx="1.4" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.5" />
+  <!-- Staged step -->
+  <circle cx="9.5" cy="23.5" r="2.3" fill="#FFFFFF" stroke="#37352F" stroke-width="1.6" />
+  <path d="M15.5 23.5H23.5" stroke="#6B6A65" stroke-width="1.75" stroke-linecap="round" />
+</svg>

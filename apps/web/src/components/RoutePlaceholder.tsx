@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { BrandLogo } from '@/components/brand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -299,25 +300,26 @@ export function RoutePlaceholder({
             <CardHeader>
               <CardTitle>Fondasi Design System Aktif</CardTitle>
               <CardDescription>
-                Token Single Light Theme dari <code className="font-mono">docs/Design.md</code> v1.1.
+                Token Hybrid Forest-Rail &amp; Single Light Theme dari{' '}
+                <code className="font-mono">docs/Design.md</code> v1.2.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
-                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-background p-2.5">
-                  <div className="h-5 w-full rounded-[6px] border border-[rgba(55,53,47,0.08)] bg-[#F5F9F4]" />
-                  <p className="mt-2 truncate font-mono text-[11px] text-ink-primary">#F5F9F4</p>
-                  <p className="truncate text-[11px] text-ink-muted">Canvas</p>
+                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-panel-muted p-2.5">
+                  <div className="h-5 w-full rounded-[6px] bg-[#162A22]" />
+                  <p className="mt-2 truncate font-mono text-[11px] text-ink-primary">#162A22</p>
+                  <p className="truncate text-[11px] text-ink-muted">Forest Rail</p>
                 </div>
-                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-background p-2.5">
+                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-panel-muted p-2.5">
                   <div className="h-5 w-full rounded-[6px] bg-[#2E7D5B]" />
                   <p className="mt-2 truncate font-mono text-[11px] text-ink-primary">#2E7D5B</p>
                   <p className="truncate text-[11px] text-ink-muted">Primary</p>
                 </div>
-                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-background p-2.5">
-                  <div className="h-5 w-full rounded-[6px] bg-[#37352F]" />
-                  <p className="mt-2 truncate font-mono text-[11px] text-ink-primary">#37352F</p>
-                  <p className="truncate text-[11px] text-ink-muted">Ink</p>
+                <div className="min-w-0 rounded-xl border border-[rgba(55,53,47,0.08)] bg-panel-muted p-2.5">
+                  <div className="h-5 w-full rounded-[6px] bg-[#E3F1E8]" />
+                  <p className="mt-2 truncate font-mono text-[11px] text-ink-primary">#E3F1E8</p>
+                  <p className="truncate text-[11px] text-ink-muted">Pastel Sage</p>
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-ink-muted">
@@ -386,14 +388,9 @@ export function RoutePlaceholder({
 
             <Link
               to="/"
-              className="flex min-w-0 items-center gap-2 rounded-[8px] py-1 text-ink-primary focus-visible:outline-none"
+              className="flex min-w-0 items-center rounded-[8px] py-1 text-ink-primary focus-visible:outline-none"
             >
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-primary font-serif text-sm font-semibold text-white shadow-surface-1">
-                TR
-              </span>
-              <span className="truncate font-serif text-lg font-medium tracking-[-0.02em]">
-                TemuinRekan
-              </span>
+              <BrandLogo size="sm" />
             </Link>
             <Badge variant="plain" className="hidden font-mono text-[11px] sm:inline-flex">
               Mode Publik

@@ -52,6 +52,22 @@ const config: Config = {
           tint: '#E6F1EB',
           highlight: '#CFE4D8',
         },
+        rail: {
+          DEFAULT: '#162A22',
+          surface: '#1F382E',
+          elevated: '#274539',
+          ink: '#F5F9F4',
+          muted: '#9EB8AC',
+        },
+        panel: {
+          muted: '#F5F8F6',
+        },
+        pastel: {
+          sage: '#E3F1E8',
+          sky: '#DFECF5',
+          butter: '#FBF0C4',
+          lavender: '#ECE3F3',
+        },
         ink: {
           primary: '#37352F',
           secondary: '#504E49',
