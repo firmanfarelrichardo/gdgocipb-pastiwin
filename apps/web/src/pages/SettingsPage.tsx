@@ -11,7 +11,6 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
-  Cpu,
   KeyRound,
   Loader2,
   RotateCcw,
@@ -20,6 +19,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { FeatureIcon } from '@/components/brand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -250,20 +250,16 @@ export function SettingsPage() {
           <h1 className="font-serif text-[28px] font-medium leading-[1.2] tracking-[-0.02em] sm:text-[32px]">
             Workspace &amp;{' '}
             <span className="italic text-primary underline decoration-brand-highlight decoration-4 underline-offset-4">
-              BYOK Settings
+              BYOK
             </span>
           </h1>
-          <p className="text-sm text-ink-secondary">
-            Kelola profil bisnis pengirim, alamat email uji, serta kunci API LLM terenkripsi
-            AES-256-GCM.
-          </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Badge variant={modelSource === 'BYOK' ? 'info' : 'plain'} className="font-mono">
+          <Badge variant={modelSource === 'BYOK' ? 'pastelSky' : 'pastelSage'} className="font-mono">
             {modelSource === 'BYOK' ? 'Mode Aktif: BYOK' : 'Mode Aktif: System AI'}
           </Badge>
-          <Badge variant="outline" className="font-mono text-[11px]">
+          <Badge variant="outline" className="rounded-full font-mono text-[11px]">
             {workspaceId}
           </Badge>
         </div>
@@ -294,11 +290,7 @@ export function SettingsPage() {
             <h2 className="sr-only">Pengaturan Profil Bisnis dan Email Uji</h2>
             <Card>
               <CardHeader>
-                <CardTitle>Profil Bisnis Pengirim</CardTitle>
-                <CardDescription>
-                  Dipakai sebagai identitas resmi pada dokumen kerja sama (.docx / PDF) dan draf
-                  pesan penawaran.
-                </CardDescription>
+                <CardTitle>Profil Bisnis</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-4">
@@ -361,7 +353,7 @@ export function SettingsPage() {
                   <Separator />
 
                   <div className="space-y-1.5">
-                    <Label htmlFor="set-test-email">Email Uji Sandbox (test_email, Opsional)</Label>
+                    <Label htmlFor="set-test-email">Email Uji Sandbox (Opsional)</Label>
                     <Input
                       id="set-test-email"
                       type="email"
@@ -370,11 +362,6 @@ export function SettingsPage() {
                       onChange={(e) => setTestEmail(e.target.value)}
                       disabled={isSavingProfile}
                     />
-                    <p className="text-xs leading-relaxed text-ink-muted">
-                      Jika diisi dan opsi kirim salinan dicentang di Batch Approval Gate, sistem
-                      hanya mengirim email uji ke alamat ini (tidak pernah mengirim ke bisnis Google
-                      Places).
-                    </p>
                   </div>
 
                   <div className="flex justify-end pt-2">
@@ -400,13 +387,7 @@ export function SettingsPage() {
               <Card className="min-w-0 lg:col-span-8">
                 <CardHeader>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <CardTitle>Bring Your Own Key (BYOK)</CardTitle>
-                      <CardDescription>
-                        Gunakan API Key dan model AI pilihan Anda sendiri. Sesi BYOK bebas batas
-                        kuota harian System AI.
-                      </CardDescription>
-                    </div>
+                    <CardTitle>Bring Your Own Key (BYOK)</CardTitle>
                     {workspace?.byok_enabled ? (
                       <Button
                         type="button"
@@ -504,19 +485,14 @@ export function SettingsPage() {
                           }}
                           disabled={isSavingByok || isTestingLlm}
                         />
-                        <p className="text-xs text-ink-muted">
-                          {workspace?.byok_api_key_masked ? (
-                            <>
-                              Key aktif tersimpan:{' '}
-                              <code className="font-mono text-ink-primary">
-                                {workspace.byok_api_key_masked}
-                              </code>
-                              . Kosongkan jika hanya mengubah model.
-                            </>
-                          ) : (
-                            'Kunci dienkripsi AES-256-GCM sebelum disimpan dan tidak pernah ditampilkan penuh.'
-                          )}
-                        </p>
+                        {workspace?.byok_api_key_masked ? (
+                          <p className="text-xs text-ink-muted">
+                            Tersimpan:{' '}
+                            <code className="font-mono text-ink-primary">
+                              {workspace.byok_api_key_masked}
+                            </code>
+                          </p>
+                        ) : null}
                       </div>
                     </div>
 
@@ -601,41 +577,35 @@ export function SettingsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="min-w-0 lg:col-span-4">
+              <Card className="min-w-0 border-[rgba(55,53,47,0.06)] bg-panel-muted shadow-none lg:col-span-4">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Cpu className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Konfigurasi System AI</span>
+                  <CardTitle className="flex items-center gap-2.5">
+                    <FeatureIcon name="feature-byok-vault" size={20} />
+                    <span>System AI</span>
                   </CardTitle>
-                  <CardDescription>
-                    Mesin default saat BYOK tidak aktif.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
-                  <div className="rounded-xl border border-[rgba(55,53,47,0.08)] bg-surface-subtle p-3">
-                    <p className="text-ink-muted">Tier 2 (Reasoning)</p>
+                  <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
+                    <p className="text-ink-muted">Reasoning</p>
                     <p className="mt-0.5 font-mono font-medium text-ink-primary">
                       {SYSTEM_DEFAULT_MODELS.reasoning}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[rgba(55,53,47,0.08)] bg-surface-subtle p-3">
-                    <p className="text-ink-muted">Tier 1 (Fast Worker)</p>
+                  <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
+                    <p className="text-ink-muted">Fast Worker</p>
                     <p className="mt-0.5 font-mono font-medium text-ink-primary">
                       {SYSTEM_DEFAULT_MODELS.fast}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[rgba(55,53,47,0.08)] bg-surface-subtle p-3">
-                    <p className="text-ink-muted">Tier 3 (Circuit Breaker &gt; 15 dtk)</p>
+                  <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
+                    <p className="text-ink-muted">Fallback (&gt; 15 dtk)</p>
                     <p className="mt-0.5 font-mono font-medium text-ink-primary">
                       {SYSTEM_DEFAULT_MODELS.fallback}
                     </p>
                   </div>
-                  <div className="flex items-start gap-2 pt-1 text-ink-muted">
-                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
-                    <p className="leading-relaxed">
-                      Semua kunci BYOK disimpan terenkripsi AES-256-GCM (random 12-byte IV) di sisi
-                      server.
-                    </p>
+                  <div className="flex items-center gap-2 pt-1 text-ink-muted">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Enkripsi AES-256-GCM</span>
                   </div>
                 </CardContent>
               </Card>

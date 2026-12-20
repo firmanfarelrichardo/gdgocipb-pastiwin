@@ -16,7 +16,7 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn('bg-surface-subtle [&_tr]:border-b [&_tr]:border-[rgba(55,53,47,0.08)]', className)}
+    className={cn('bg-transparent [&_tr]:border-b [&_tr]:border-[rgba(55,53,47,0.08)]', className)}
     {...props}
   />
 ));
@@ -50,7 +50,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     <tr
       ref={ref}
       className={cn(
-        'border-b border-[rgba(55,53,47,0.06)] transition-colors hover:bg-background/70 data-[state=selected]:bg-brand-tint/60',
+        'border-b border-[rgba(55,53,47,0.06)] transition-colors hover:bg-panel-muted/85 data-[state=selected]:bg-brand-tint/60',
         className,
       )}
       {...props}

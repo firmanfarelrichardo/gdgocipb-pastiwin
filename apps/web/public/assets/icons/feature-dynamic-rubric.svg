@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Dynamic Qualification Rubric">
+  <!-- Rubric frame -->
+  <rect x="4" y="5" width="24" height="22" rx="3.5" fill="#FFFFFF" stroke="#37352F" stroke-width="1.75" />
+  <!-- Weighted criterion progress tracks -->
+  <rect x="7.5" y="9.5" width="17" height="2.6" rx="1.3" fill="#CFE4D8" />
+  <rect x="7.5" y="9.5" width="12.5" height="2.6" rx="1.3" fill="#2E7D5B" />
+  <rect x="7.5" y="14.7" width="17" height="2.6" rx="1.3" fill="#CFE4D8" />
+  <rect x="7.5" y="14.7" width="9.5" height="2.6" rx="1.3" fill="#2E7D5B" />
+  <rect x="7.5" y="19.9" width="17" height="2.6" rx="1.3" fill="#CFE4D8" />
+  <rect x="7.5" y="19.9" width="14.5" height="2.6" rx="1.3" fill="#2E7D5B" />
+  <!-- Vertical qualification threshold gate (65/100) -->
+  <path d="M18.5 7.5V24.5" stroke="#37352F" stroke-width="1.5" stroke-dasharray="2 2" stroke-linecap="round" />
+</svg>

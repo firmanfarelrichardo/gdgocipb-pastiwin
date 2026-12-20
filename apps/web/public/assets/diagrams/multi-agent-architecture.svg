@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" fill="none" role="img" aria-label="Arsitektur Multi-Agen TemuinRekan dengan Batch Human Approval Gate">
+  <rect x="0.5" y="0.5" width="959" height="339" rx="16" fill="#F5F9F4" stroke="#37352F" stroke-opacity="0.1" />
+
+  <!-- Subtle top header strip -->
+  <text x="32" y="34" fill="#2E7D5B" font-family="'Inter', system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.4">ARSITEKTUR MULTI-AGEN TEMUINREKAN</text>
+  <text x="928" y="34" text-anchor="end" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="11">1 Orchestrator + 3 Agent · 7 Tools · Hard Lock FR-03</text>
+  <line x1="32" y1="48" x2="928" y2="48" stroke="#37352F" stroke-opacity="0.08" />
+
+  <!-- Node 1: Mini CEO Orchestrator -->
+  <g transform="translate(32, 82)">
+    <rect width="176" height="148" rx="14" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.5" />
+    <rect x="14" y="14" width="54" height="20" rx="6" fill="#E6F1EB" />
+    <text x="41" y="28" text-anchor="middle" fill="#256B4C" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500">STEP 01</text>
+    <text x="14" y="58" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="14" font-weight="600">Mini CEO</text>
+    <text x="14" y="76" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="14" font-weight="600">Orchestrator</text>
+    <text x="14" y="99" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="11.5">Dekomposisi sub-tugas</text>
+    <text x="14" y="115" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="11.5">&amp; Dynamic Rubric (100 pt)</text>
+    <text x="14" y="136" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="10">plan_subtasks</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M208 156H244" stroke="#2E7D5B" stroke-width="1.75" stroke-linecap="round" />
+  <path d="M239 151L245 156L239 161" stroke="#2E7D5B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Node 2: 3 Core Specialist Agents group -->
+  <g transform="translate(248, 66)">
+    <rect width="388" height="184" rx="14" fill="#FFFFFF" stroke="#37352F" stroke-opacity="0.12" />
+    <text x="16" y="24" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="500">3 CORE SPECIALIST AGENTS (Promise.allSettled · maks. 5 mitra)</text>
+
+    <!-- Agent 1 -->
+    <rect x="14" y="38" width="114" height="132" rx="10" fill="#F8FAF7" stroke="#37352F" stroke-opacity="0.09" />
+    <text x="24" y="57" fill="#2E7D5B" font-family="'JetBrains Mono', monospace" font-size="10">AGENT 01</text>
+    <text x="24" y="75" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Prospect &amp;</text>
+    <text x="24" y="91" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Auditor</text>
+    <text x="24" y="112" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Google Places</text>
+    <text x="24" y="126" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Skor + Evidence</text>
+    <text x="24" y="156" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="9.5">Tier 0 + LLM</text>
+
+    <!-- Agent 2 -->
+    <rect x="137" y="38" width="114" height="132" rx="10" fill="#F8FAF7" stroke="#37352F" stroke-opacity="0.09" />
+    <text x="147" y="57" fill="#2E7D5B" font-family="'JetBrains Mono', monospace" font-size="10">AGENT 02</text>
+    <text x="147" y="75" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Document &amp;</text>
+    <text x="147" y="91" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Proposal</text>
+    <text x="147" y="112" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">PDF / .docx</text>
+    <text x="147" y="126" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">atau AI PDF</text>
+    <text x="147" y="156" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="9.5">3 Doc Modes</text>
+
+    <!-- Agent 3 -->
+    <rect x="260" y="38" width="114" height="132" rx="10" fill="#F8FAF7" stroke="#37352F" stroke-opacity="0.09" />
+    <text x="270" y="57" fill="#2E7D5B" font-family="'JetBrains Mono', monospace" font-size="10">AGENT 03</text>
+    <text x="270" y="75" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Outreach &amp;</text>
+    <text x="270" y="91" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12.5" font-weight="600">Reviser</text>
+    <text x="270" y="112" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Draf WA/Email</text>
+    <text x="270" y="126" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Revisi maks. 2x</text>
+    <text x="270" y="156" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="9.5">PENDING ONLY</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 (Hard Lock Barrier) -->
+  <path d="M636 156H674" stroke="#7A5A12" stroke-width="1.75" stroke-dasharray="4 3" stroke-linecap="round" />
+  <path d="M669 151L675 156L669 161" stroke="#7A5A12" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Node 3: Batch Human Approval Gate (FR-03 Hard Lock) -->
+  <g transform="translate(678, 82)">
+    <rect width="122" height="148" rx="14" fill="#FBF3DB" stroke="#EFE0B0" stroke-width="1.5" />
+    <text x="14" y="28" fill="#7A5A12" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600">HARD LOCK</text>
+    <text x="14" y="54" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="13.5" font-weight="600">Human</text>
+    <text x="14" y="72" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="13.5" font-weight="600">Approval</text>
+    <text x="14" y="90" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="13.5" font-weight="600">Gate</text>
+    <text x="14" y="114" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Tinjau, Edit,</text>
+    <text x="14" y="128" fill="#504E49" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Batch Approve</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <path d="M800 156H826" stroke="#2E7D5B" stroke-width="1.75" stroke-linecap="round" />
+  <path d="M821 151L827 156L821 161" stroke="#2E7D5B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Node 4: Sandbox Inbox -->
+  <g transform="translate(830, 82)">
+    <rect width="98" height="148" rx="14" fill="#DBEDDB" stroke="#BFE0C5" stroke-width="1.5" />
+    <text x="12" y="28" fill="#1C6B3A" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="600">SENT</text>
+    <text x="12" y="56" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600">Sandbox</text>
+    <text x="12" y="74" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="13" font-weight="600">Inbox</text>
+    <text x="12" y="104" fill="#1C6B3A" font-family="'Inter', system-ui, sans-serif" font-size="10.5">Log JSON,</text>
+    <text x="12" y="118" fill="#1C6B3A" font-family="'Inter', system-ui, sans-serif" font-size="10.5">wa.me &amp;</text>
+    <text x="12" y="132" fill="#1C6B3A" font-family="'Inter', system-ui, sans-serif" font-size="10.5">test_email</text>
+  </g>
+
+  <!-- Bottom Shared Data Layer: Central CRM + Live SSE + BYOK -->
+  <g transform="translate(32, 272)">
+    <rect width="896" height="44" rx="10" fill="#FFFFFF" stroke="#37352F" stroke-opacity="0.1" />
+    <circle cx="22" cy="22" r="4.5" fill="#2E7D5B" />
+    <text x="36" y="26" fill="#37352F" font-family="'Inter', system-ui, sans-serif" font-size="12" font-weight="600">Central CRM (Supabase 7 Tabel + RLS Deny-All)</text>
+    <text x="415" y="26" fill="#6B6A65" font-family="'JetBrains Mono', monospace" font-size="11">SSE Live Trace &amp; Replay · BYOK AES-256-GCM · DeepSeek + Gemini Fallback</text>
+  </g>
+</svg>

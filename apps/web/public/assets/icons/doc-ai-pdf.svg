@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Mode 3 AI Proposal PDF">
+  <!-- Branded proposal cover container -->
+  <rect x="4.5" y="4.5" width="23" height="23" rx="3.5" fill="#FFFFFF" stroke="#37352F" stroke-width="1.75" />
+  <!-- Header crest -->
+  <rect x="8" y="8" width="10" height="2.8" rx="1.2" fill="#37352F" />
+  <circle cx="22.5" cy="9.4" r="1.6" fill="#2E7D5B" />
+  <!-- 3-Tier package table (Basic / Pro highlighted / Enterprise) -->
+  <rect x="7.5" y="14" width="4.5" height="9.5" rx="1.2" fill="#F8FAF7" stroke="#6B6A65" stroke-width="1.35" />
+  <rect x="13.75" y="12.5" width="4.5" height="11" rx="1.2" fill="#E6F1EB" stroke="#2E7D5B" stroke-width="1.65" />
+  <rect x="20" y="14" width="4.5" height="9.5" rx="1.2" fill="#F8FAF7" stroke="#6B6A65" stroke-width="1.35" />
+</svg>
