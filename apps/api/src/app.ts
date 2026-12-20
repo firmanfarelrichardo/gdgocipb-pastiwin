@@ -12,6 +12,7 @@ export interface CreateAppOptions {
 
 export function createApp(options: CreateAppOptions): Express {
   const app = express();
+  app.set('trust proxy', 1);
   const originSet = new Set(options.allowedOrigins);
 
   app.use(
