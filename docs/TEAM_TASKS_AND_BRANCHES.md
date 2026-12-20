@@ -31,7 +31,7 @@ Kontributor aktif di repositori: **Firman Farel Richardo** (Dev 1), **Ramadhani 
 * **Aturan PR & anti-konflik:**
   * 1 branch = 1 scope kecil (target merge 1-2 hari sekali agar tidak menumpuk konflik).
   * Perubahan pada `packages/shared/` atau kontrak di [TASKS.md Bagian 6](./TASKS.md#6-kontrak-interface-antar-slice-dikunci-hari-1) wajib dikonfirmasi oleh 2 anggota lain sebelum merge.
-  * Hapus branch fitur setelah di-merge ke `develop`. *(Branch lama `origin/vibecoder1` dapat dibersihkan bila sudah tidak dipakai.)*
+  * **Jangan hapus branch fitur setelah di-merge ke `develop`.** Pertahankan seluruh branch fitur (lokal maupun remote) sebagai staging dan referensi jika diperlukan kembali di masa mendatang. Pastikan opsi hapus otomatis branch di GitHub tetap nonaktif.
   * **Dilarang** meng-commit `.env`, API key, `SUPABASE_SERVICE_ROLE_KEY`, atau folder scratch `.agents/`.
 
 ---
@@ -134,8 +134,7 @@ git rebase origin/develop   # atau: git merge origin/develop
 # 3. Push dan buka Pull Request ke develop
 git push -u origin feat/d2-places-sse-broker
 
-# 4. Setelah PR di-merge, bersihkan branch lokal
+# 4. Setelah PR di-merge, sinkronkan develop lokal tanpa menghapus branch fitur
 git checkout develop
 git pull origin develop
-git branch -d feat/d2-places-sse-broker
 ```
