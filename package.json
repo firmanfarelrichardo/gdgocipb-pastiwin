@@ -16,7 +16,7 @@
     "dev": "npm run build:shared && concurrently -n shared,api,web -c cyan,green,blue \"npm run dev -w @temuinrekan/shared\" \"npm run dev -w @temuinrekan/api\" \"npm run dev -w @temuinrekan/web\"",
     "build": "npm run build:shared && npm run build -w @temuinrekan/api && npm run build -w @temuinrekan/web",
     "typecheck": "npm run build:shared && npm run typecheck -w @temuinrekan/api && npm run typecheck -w @temuinrekan/web",
-    "test": "npm run build:shared && npm run test -w @temuinrekan/api"
+    "test": "npm run build:shared && npm run test -w @temuinrekan/api && npm run test -w @temuinrekan/web"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
