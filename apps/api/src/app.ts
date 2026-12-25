@@ -4,6 +4,8 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { AppError } from './lib/errors.js';
+import { createAgentsRouter } from './routes/agents.js';
+import { createLeadsRouter } from './routes/leads.js';
 import { createWorkspaceRouter } from './routes/workspace.js';
 
 export interface CreateAppOptions {
@@ -48,12 +50,14 @@ export function createApp(options: CreateAppOptions): Express {
     });
   });
 
-  if (!options.disableDefaultRoutes) {
-    app.use('/api/workspace', createWorkspaceRouter());
-  }
-
   if (options.mountRoutes) {
     options.mountRoutes(app);
+  }
+
+  if (!options.disableDefaultRoutes) {
+    app.use('/api/workspace', createWorkspaceRouter());
+    app.use('/api/agents', createAgentsRouter());
+    app.use('/api/leads', createLeadsRouter());
   }
 
   app.use((_req: Request, _res: Response, next: NextFunction) => {

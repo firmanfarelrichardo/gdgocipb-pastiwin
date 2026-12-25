@@ -1,0 +1,822 @@
+[
+  {
+    "id": "sim_pbf_01",
+    "displayName": { "text": "PT Farma Nusantara Lampung", "languageCode": "id" },
+    "formattedAddress": "Jl. Soekarno Hatta Km 7, Sukarame, Bandar Lampung, Lampung 35131",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.7,
+    "userRatingCount": 48,
+    "nationalPhoneNumber": "0721-555123",
+    "websiteUri": "https://farmanusantara.co.id",
+    "types": ["pharmaceutical_company", "wholesaler", "health"],
+    "categoryLabel": "Pabrik Farmasi & PBF",
+    "reviews": [
+      {
+        "text": { "text": "Distributor PBF resmi dengan izin lengkap dan pengiriman obat ke apotek di Lampung selalu tepat waktu." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Apotek Sehat Jaya" }
+      },
+      {
+        "text": { "text": "Stok obat generik dan vitamin lengkap untuk kontrak pengadaan bulanan B2B." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Klinik Harapan Bunda" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_02",
+    "displayName": { "text": "PT Medika Lampung Sejahtera", "languageCode": "id" },
+    "formattedAddress": "Jl. Pangeran Antasari No. 42, Tanjungkarang Timur, Bandar Lampung, Lampung 35122",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 31,
+    "nationalPhoneNumber": "0721-778901",
+    "websiteUri": "https://medikalampung.id",
+    "types": ["wholesaler", "pharmaceutical_distributor", "health"],
+    "categoryLabel": "Pedagang Besar Farmasi (PBF)",
+    "reviews": [
+      {
+        "text": { "text": "Pedagang Besar Farmasi yang melayani grosir apotek dan klinik dengan syarat faktur resmi." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Apotek Sumber Waras" }
+      },
+      {
+        "text": { "text": "Admin B2B responsif, cocok untuk kerja sama suplai rutin." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Apotek Metro" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_03",
+    "displayName": { "text": "PT Bina Kimia Pharma Sumatera", "languageCode": "id" },
+    "formattedAddress": "Kawasan Industri Lampung Jl. Ir. Sutami Km 11, Lampung Selatan, Lampung 35361",
+    "city": "Lampung Selatan",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 39,
+    "nationalPhoneNumber": "0721-351900",
+    "websiteUri": "https://binakimiapharma.co.id",
+    "types": ["manufacturer", "pharmaceutical_company", "wholesaler"],
+    "categoryLabel": "Pabrik Obat & Bahan Farmasi",
+    "reviews": [
+      {
+        "text": { "text": "Pabrik farmasi bersertifikat CPOB di kawasan industri Lampung dengan fasilitas distribusi dingin." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "RS Mitra Keluarga Lampung" }
+      },
+      {
+        "text": { "text": "Kualitas produksi obat konsisten dan melayani kemitraan distributor daerah." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "PBF Utama" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_04",
+    "displayName": { "text": "PT Surya Anugerah Medis PBF", "languageCode": "id" },
+    "formattedAddress": "Jl. ZA Pagar Alam No. 118, Rajabasa, Bandar Lampung, Lampung 35144",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.4,
+    "userRatingCount": 27,
+    "nationalPhoneNumber": "0721-704821",
+    "websiteUri": "https://suryaanugerahmedis.id",
+    "types": ["wholesaler", "medical_supply", "health"],
+    "categoryLabel": "PBF Obat & Alat Kesehatan",
+    "reviews": [
+      {
+        "text": { "text": "Menyuplai obat bebas terbatas, antibiotik, dan alat kesehatan habis pakai ke jaringan apotek." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Apotek Rajabasa" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_05",
+    "displayName": { "text": "PT Krakatau Biofarma Distribusi", "languageCode": "id" },
+    "formattedAddress": "Jl. Yos Sudarso No. 210, Panjang, Bandar Lampung, Lampung 35241",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.8,
+    "userRatingCount": 54,
+    "nationalPhoneNumber": "0721-319442",
+    "websiteUri": "https://krakataubiofarma.co.id",
+    "types": ["pharmaceutical_company", "wholesaler", "storage"],
+    "categoryLabel": "Pabrik & PBF Farmasi",
+    "reviews": [
+      {
+        "text": { "text": "Gudang farmasi CDOB berstandar tinggi di Lampung, sangat andal untuk suplai apotek skala besar." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Apotek Kartini" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_06",
+    "displayName": { "text": "PT Metro Farma Distribusi", "languageCode": "id" },
+    "formattedAddress": "Jl. Jenderal Sudirman No. 88, Metro Pusat, Kota Metro, Lampung 34111",
+    "city": "Metro",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.3,
+    "userRatingCount": 22,
+    "nationalPhoneNumber": "0725-441880",
+    "websiteUri": "https://metrofarma.co.id",
+    "types": ["wholesaler", "pharmaceutical_distributor"],
+    "categoryLabel": "Pedagang Besar Farmasi",
+    "reviews": [
+      {
+        "text": { "text": "Melayani distribusi grosir obat resep untuk apotek sekitar Metro dan Lampung Tengah." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Apotek Sejahtera Metro" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_07",
+    "displayName": { "text": "PT Sai Bumi Farmasi Industri", "languageCode": "id" },
+    "formattedAddress": "Jl. Lintas Sumatera Km 15, Natar, Lampung Selatan, Lampung 35362",
+    "city": "Lampung Selatan",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 33,
+    "nationalPhoneNumber": "0721-912450",
+    "websiteUri": "https://saibumifarmasi.co.id",
+    "types": ["manufacturer", "pharmaceutical_company"],
+    "categoryLabel": "Pabrik Obat & Suplemen",
+    "reviews": [
+      {
+        "text": { "text": "Produsen suplemen dan obat herbal terstandar di Lampung yang menerima kerja sama mitra apotek." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Apotek Nusantara" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_08",
+    "displayName": { "text": "Apotek Eceran Maju Jaya", "languageCode": "id" },
+    "formattedAddress": "Jl. Teuku Umar No. 19, Kedaton, Bandar Lampung, Lampung 35141",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.2,
+    "userRatingCount": 18,
+    "nationalPhoneNumber": "0721-334455",
+    "websiteUri": null,
+    "types": ["pharmacy", "drugstore", "store"],
+    "categoryLabel": "Apotek Eceran",
+    "reviews": [
+      {
+        "text": { "text": "Apotek ritel untuk pembeli umum, hanya menjual obat satuan langsung ke pasien." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Rina Oktavia" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_09",
+    "displayName": { "text": "Apotek Rakyat Sukarame", "languageCode": "id" },
+    "formattedAddress": "Jl. Ryacudu No. 14, Sukarame, Bandar Lampung, Lampung 35131",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.3,
+    "userRatingCount": 25,
+    "nationalPhoneNumber": "0721-774112",
+    "websiteUri": null,
+    "types": ["pharmacy", "point_of_interest"],
+    "categoryLabel": "Apotek Ritel",
+    "reviews": [
+      {
+        "text": { "text": "Tempat tebus resep dokter untuk warga sekitar, bukan distributor grosir maupun pabrik obat." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Hendra Wijaya" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_10",
+    "displayName": { "text": "PT Farmasi Karya Mandiri", "languageCode": "id" },
+    "formattedAddress": "Jl. Raden Intan No. 90, Tanjungkarang Pusat, Bandar Lampung, Lampung 35118",
+    "city": "Bandar Lampung",
+    "businessStatus": "CLOSED_TEMPORARILY",
+    "rating": 4.4,
+    "userRatingCount": 19,
+    "nationalPhoneNumber": "0721-265400",
+    "websiteUri": "https://farmasikaryamandiri.id",
+    "types": ["pharmaceutical_company", "wholesaler"],
+    "categoryLabel": "Pabrik & PBF Farmasi",
+    "reviews": [
+      {
+        "text": { "text": "Gudang sedang tutup sementara untuk renovasi perizinan tahun ini." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Mitra Apotek" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_11",
+    "displayName": { "text": "CV Medika Abadi Lampung", "languageCode": "id" },
+    "formattedAddress": "Jl. Imam Bonjol No. 52, Kemiling, Bandar Lampung, Lampung 35158",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 3.4,
+    "userRatingCount": 12,
+    "nationalPhoneNumber": "0721-271880",
+    "websiteUri": null,
+    "types": ["wholesaler", "medical_supply"],
+    "categoryLabel": "Distributor Obat & Alkes",
+    "reviews": [
+      {
+        "text": { "text": "Pengiriman sering terlambat dan konfirmasi faktur B2B cukup lambat." },
+        "rating": 3,
+        "authorAttribution": { "displayName": "Klinik Kemiling" }
+      }
+    ]
+  },
+  {
+    "id": "sim_pbf_12",
+    "displayName": { "text": "UD Jamu & Obat Sehat Lampung", "languageCode": "id" },
+    "formattedAddress": "Jl. Wolter Monginsidi No. 31, Telukbetung, Bandar Lampung, Lampung 35211",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.1,
+    "userRatingCount": 9,
+    "nationalPhoneNumber": null,
+    "websiteUri": null,
+    "types": ["manufacturer", "store"],
+    "categoryLabel": "Produsen Obat Tradisional",
+    "reviews": [
+      {
+        "text": { "text": "Usaha skala rumahan yang belum mencantumkan nomor kontak resmi maupun situs web." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Bagus Pratama" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_01",
+    "displayName": { "text": "Lampung Specialty Roastery B2B", "languageCode": "id" },
+    "formattedAddress": "Jl. Gatot Subroto No. 64, Pahoman, Bandar Lampung, Lampung 35213",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.8,
+    "userRatingCount": 62,
+    "nationalPhoneNumber": "0812-7200-4411",
+    "websiteUri": "https://lampungroastery.id",
+    "types": ["coffee_roastery", "food_supplier", "wholesaler"],
+    "categoryLabel": "Roastery & Pemasok Biji Kopi",
+    "reviews": [
+      {
+        "text": { "text": "Menyuplai biji kopi Arabika dan Robusta petik merah secara konsisten untuk puluhan kafe di Bandar Lampung." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Kafe Senja Pahoman" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_02",
+    "displayName": { "text": "PT Robusta Emas Sumberjaya", "languageCode": "id" },
+    "formattedAddress": "Jl. Soekarno Hatta Bypass No. 105, Way Halim, Bandar Lampung, Lampung 35135",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 41,
+    "nationalPhoneNumber": "0721-788230",
+    "websiteUri": "https://robustaemas.co.id",
+    "types": ["wholesaler", "coffee_supplier", "food"],
+    "categoryLabel": "Supplier Kopi & Green Bean",
+    "reviews": [
+      {
+        "text": { "text": "Pemasok green bean dan roasted bean skala B2B langsung dari petani Lampung Barat, kualitas sortir rapi." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Kedai Kopi Aksara" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_03",
+    "displayName": { "text": "CV Kopi Liwa Nusantara", "languageCode": "id" },
+    "formattedAddress": "Jl. Diponegoro No. 77, Telukbetung Utara, Bandar Lampung, Lampung 35212",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.7,
+    "userRatingCount": 36,
+    "nationalPhoneNumber": "0813-6900-8122",
+    "websiteUri": "https://kopiliwanusantara.id",
+    "types": ["coffee_roastery", "wholesaler"],
+    "categoryLabel": "Roastery Kopi Arabika & Robusta",
+    "reviews": [
+      {
+        "text": { "text": "Custom roast profile untuk kebutuhan kafe dan hotel, admin WhatsApp sangat cepat merespons." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Hotel Grand Lampung" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_04",
+    "displayName": { "text": "Tapis Coffee Supply & Syrup", "languageCode": "id" },
+    "formattedAddress": "Jl. Sultan Agung No. 28, Way Halim, Bandar Lampung, Lampung 35132",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 29,
+    "nationalPhoneNumber": "0811-7245-900",
+    "websiteUri": "https://tapiscoffeesupply.id",
+    "types": ["food_supplier", "wholesaler", "coffee_roastery"],
+    "categoryLabel": "Supplier Kopi & Bahan Baku Kafe",
+    "reviews": [
+      {
+        "text": { "text": "Selain biji kopi roasted, tersedia sirup, bubuk cokelat, dan susu UHT grosir untuk mitra coffee shop." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Kafe Ruang Teduh" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_05",
+    "displayName": { "text": "Koperasi Kopi Bukit Barisan", "languageCode": "id" },
+    "formattedAddress": "Jl. Raden Gunawan II No. 9, Hajimena, Lampung Selatan, Lampung 35144",
+    "city": "Lampung Selatan",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.4,
+    "userRatingCount": 24,
+    "nationalPhoneNumber": "0821-8100-3344",
+    "websiteUri": null,
+    "types": ["wholesaler", "agricultural_service"],
+    "categoryLabel": "Pemasok Biji Kopi Mentah & Sangrai",
+    "reviews": [
+      {
+        "text": { "text": "Menyediakan stok biji kopi Robusta fine dan Arabika Gayo/Sumatera untuk kontrak bulanan kedai kopi." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Roaster Mandiri" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_06",
+    "displayName": { "text": "PT Krakatau Beverage Ingredients", "languageCode": "id" },
+    "formattedAddress": "Jl. Cut Nyak Dien No. 15, Palapa, Bandar Lampung, Lampung 35116",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 31,
+    "nationalPhoneNumber": "0721-251090",
+    "websiteUri": "https://krakataubev.co.id",
+    "types": ["food_supplier", "wholesaler"],
+    "categoryLabel": "Distributor Bahan Baku F&B & Kopi",
+    "reviews": [
+      {
+        "text": { "text": "Distributor resmi biji kopi house blend, creamer, dan bahan minuman kafe di seluruh Bandar Lampung." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Bistro Kencana" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_07",
+    "displayName": { "text": "Pahoman Artisan Coffee Roasters", "languageCode": "id" },
+    "formattedAddress": "Jl. Way Sekampung No. 12, Pahoman, Bandar Lampung, Lampung 35213",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.9,
+    "userRatingCount": 47,
+    "nationalPhoneNumber": "0812-7991-2020",
+    "websiteUri": "https://pahomanroasters.com",
+    "types": ["coffee_roastery", "wholesaler"],
+    "categoryLabel": "Roastery Kopi Spesialti",
+    "reviews": [
+      {
+        "text": { "text": "Pemasok utama espresso blend untuk 15 kafe lokal di Lampung dengan jadwal cupping mingguan." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Kopi Loka" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_08",
+    "displayName": { "text": "Warung Kopi Santai", "languageCode": "id" },
+    "formattedAddress": "Jl. Kartini No. 40, Tanjungkarang Pusat, Bandar Lampung, Lampung 35116",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.3,
+    "userRatingCount": 85,
+    "nationalPhoneNumber": "0852-6611-2233",
+    "websiteUri": null,
+    "types": ["cafe", "restaurant"],
+    "categoryLabel": "Kedai Kopi Ritel",
+    "reviews": [
+      {
+        "text": { "text": "Kedai nongkrong menjual minuman kopi seduh untuk pengunjung langsung, bukan supplier B2B." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Dian Saputra" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_09",
+    "displayName": { "text": "CV Robusta Nusantara", "languageCode": "id" },
+    "formattedAddress": "Jl. Tirtayasa No. 5, Sukabumi, Bandar Lampung, Lampung 35134",
+    "city": "Bandar Lampung",
+    "businessStatus": "CLOSED_TEMPORARILY",
+    "rating": 4.1,
+    "userRatingCount": 14,
+    "nationalPhoneNumber": "0721-740211",
+    "websiteUri": null,
+    "types": ["coffee_roastery", "wholesaler"],
+    "categoryLabel": "Pemasok Kopi",
+    "reviews": [
+      {
+        "text": { "text": "Gudang roastery tutup sementara sejak bulan lalu." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Andi" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kopi_10",
+    "displayName": { "text": "UD Kopi Rakyat Sejati", "languageCode": "id" },
+    "formattedAddress": "Jl. Pulau Bacan No. 3, Sukabumi, Bandar Lampung, Lampung 35122",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 3.5,
+    "userRatingCount": 8,
+    "nationalPhoneNumber": null,
+    "websiteUri": null,
+    "types": ["food", "store"],
+    "categoryLabel": "Penjual Kopi Bubuk",
+    "reviews": [
+      {
+        "text": { "text": "Konsistensi sangrai sering berubah dan belum memiliki nomor kontak kantor." },
+        "rating": 3,
+        "authorAttribution": { "displayName": "Rizal" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_01",
+    "displayName": { "text": "PT Kemas Prima Sumatera", "languageCode": "id" },
+    "formattedAddress": "Jl. Ir. Sutami Km 9, Tanjung Bintang, Lampung Selatan, Lampung 35361",
+    "city": "Lampung Selatan",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 34,
+    "nationalPhoneNumber": "0721-350811",
+    "websiteUri": "https://kemasprimasumatera.co.id",
+    "types": ["packaging_supply_store", "manufacturer", "wholesaler"],
+    "categoryLabel": "Pabrik & Distributor Kemasan B2B",
+    "reviews": [
+      {
+        "text": { "text": "Produksi karton box, botol farmasi HDPE, dan kemasan makanan food-grade untuk mitra industri." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "PT Bina Kimia" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_02",
+    "displayName": { "text": "CV Lampung Pack & Karton", "languageCode": "id" },
+    "formattedAddress": "Jl. Soekarno Hatta No. 188, Kedaton, Bandar Lampung, Lampung 35141",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 26,
+    "nationalPhoneNumber": "0721-781440",
+    "websiteUri": "https://lampungpack.id",
+    "types": ["packaging_supply_store", "wholesaler"],
+    "categoryLabel": "Distributor Kemasan & Gelas Kafe",
+    "reviews": [
+      {
+        "text": { "text": "Custom sablon cup minuman dan kemasan paper bag skala grosir untuk kafe dan restoran." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Tapis Coffee" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_03",
+    "displayName": { "text": "PT Selat Sunda Logistik", "languageCode": "id" },
+    "formattedAddress": "Jl. Yos Sudarso Km 6, Panjang, Bandar Lampung, Lampung 35241",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.7,
+    "userRatingCount": 42,
+    "nationalPhoneNumber": "0721-318900",
+    "websiteUri": "https://selatsundalogistik.co.id",
+    "types": ["moving_company", "logistics_service", "storage"],
+    "categoryLabel": "Logistik & Ekspedisi B2B",
+    "reviews": [
+      {
+        "text": { "text": "Menyediakan armada truk berpendingin dan pengiriman kargo B2B Lampung-Jakarta setiap hari." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "PT Farma Nusantara" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_04",
+    "displayName": { "text": "PT Multi Box Kemasan Jaya", "languageCode": "id" },
+    "formattedAddress": "Jl. Raya Serang Km 12, Cikupa, Tangerang, Banten 15710",
+    "city": "Tangerang",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 51,
+    "nationalPhoneNumber": "021-5960112",
+    "websiteUri": "https://multiboxkemasan.co.id",
+    "types": ["manufacturer", "packaging_supply_store"],
+    "categoryLabel": "Pabrik Kardus & Kemasan Industri",
+    "reviews": [
+      {
+        "text": { "text": "Pabrik corrugated box dan kemasan blister farmasi untuk klien korporasi di Jawa dan Sumatera." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "PT Medika Mandiri" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_05",
+    "displayName": { "text": "CV Siger Cold Chain Express", "languageCode": "id" },
+    "formattedAddress": "Jl. Bypass Soekarno Hatta No. 32, Panjang, Bandar Lampung, Lampung 35243",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.4,
+    "userRatingCount": 19,
+    "nationalPhoneNumber": "0721-342100",
+    "websiteUri": "https://sigercoldchain.id",
+    "types": ["logistics_service", "storage"],
+    "categoryLabel": "Jasa Logistik Rantai Dingin",
+    "reviews": [
+      {
+        "text": { "text": "Spesialis pengiriman produk farmasi dan bahan pangan beku antar-kabupaten di Lampung." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Klinik Harapan" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_06",
+    "displayName": { "text": "PT Nusantara Botol & Label", "languageCode": "id" },
+    "formattedAddress": "Jl. Daan Mogot Km 14, Cengkareng, Jakarta Barat, DKI Jakarta 11730",
+    "city": "Jakarta Barat",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 37,
+    "nationalPhoneNumber": "021-5439881",
+    "websiteUri": "https://nusantarabotol.co.id",
+    "types": ["packaging_supply_store", "wholesaler"],
+    "categoryLabel": "Distributor Botol & Label Kemasan",
+    "reviews": [
+      {
+        "text": { "text": "Pemasok botol sirup farmasi, dropper, dan stiker label tahan air untuk UMKM maupun pabrik." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "PT Sai Bumi Farmasi" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_07",
+    "displayName": { "text": "Toko Plastik Berkah Eceran", "languageCode": "id" },
+    "formattedAddress": "Pasar Tengah Blok B No. 7, Tanjungkarang Pusat, Bandar Lampung, Lampung 35111",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.0,
+    "userRatingCount": 16,
+    "nationalPhoneNumber": "0853-7722-1199",
+    "websiteUri": null,
+    "types": ["store"],
+    "categoryLabel": "Toko Plastik Eceran",
+    "reviews": [
+      {
+        "text": { "text": "Menjual kantong plastik dan tusuk sate eceran di pasar tradisional, bukan pabrik kemasan B2B." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Siti Aminah" }
+      }
+    ]
+  },
+  {
+    "id": "sim_kemasan_08",
+    "displayName": { "text": "PT Kemas Jaya Logistic", "languageCode": "id" },
+    "formattedAddress": "Jl. Tembus Terminal No. 11, Sukabumi, Bandar Lampung, Lampung 35134",
+    "city": "Bandar Lampung",
+    "businessStatus": "CLOSED_TEMPORARILY",
+    "rating": 3.8,
+    "userRatingCount": 11,
+    "nationalPhoneNumber": "0721-771200",
+    "websiteUri": null,
+    "types": ["logistics_service", "packaging_supply_store"],
+    "categoryLabel": "Logistik & Kemasan",
+    "reviews": [
+      {
+        "text": { "text": "Operasional gudang dihentikan sementara." },
+        "rating": 3,
+        "authorAttribution": { "displayName": "Fajar" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_01",
+    "displayName": { "text": "Klinik Pratama Sehat Sentosa", "languageCode": "id" },
+    "formattedAddress": "Jl. Pramuka No. 45, Kemiling, Bandar Lampung, Lampung 35153",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 67,
+    "nationalPhoneNumber": "0721-273910",
+    "websiteUri": null,
+    "types": ["medical_clinic", "health", "doctor"],
+    "categoryLabel": "Klinik Kesehatan Umum",
+    "reviews": [
+      {
+        "text": { "text": "Dokternya ramah, tapi pendaftaran antrean masih pakai buku tulis manual di meja resepsionis dan belum ada website resmi." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Nadia Kusuma" }
+      },
+      {
+        "text": { "text": "Harus datang pagi untuk ambil nomor antrean karena belum mendukung reservasi online." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Bambang S" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_02",
+    "displayName": { "text": "Klinik Gigi Senyum Lampung", "languageCode": "id" },
+    "formattedAddress": "Jl. Wolter Monginsidi No. 82, Telukbetung Utara, Bandar Lampung, Lampung 35211",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.7,
+    "userRatingCount": 53,
+    "nationalPhoneNumber": "0812-7944-5500",
+    "websiteUri": null,
+    "types": ["dentist", "medical_clinic", "health"],
+    "categoryLabel": "Klinik Gigi UMKM",
+    "reviews": [
+      {
+        "text": { "text": "Perawatan rapi, namun jadwal praktik dan booking pasien masih manual lewat chat WA yang sering tertumpuk, belum punya situs web." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Maya Putri" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_03",
+    "displayName": { "text": "Klinik Bersalin & Ibu Anak Kasih", "languageCode": "id" },
+    "formattedAddress": "Jl. Endro Suratmin No. 21, Sukarame, Bandar Lampung, Lampung 35131",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 49,
+    "nationalPhoneNumber": "0721-762109",
+    "websiteUri": null,
+    "types": ["medical_clinic", "health"],
+    "categoryLabel": "Klinik Kesehatan Ibu & Anak",
+    "reviews": [
+      {
+        "text": { "text": "Pelayanan bidan sangat baik, sayang belum tersedia website informasi layanan atau sistem pendaftaran online." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Riska Wulandari" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_04",
+    "displayName": { "text": "Bengkel Mobil Lampung Auto Care", "languageCode": "id" },
+    "formattedAddress": "Jl. Kimaja No. 112, Way Halim, Bandar Lampung, Lampung 35132",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.4,
+    "userRatingCount": 74,
+    "nationalPhoneNumber": "0813-7911-4040",
+    "websiteUri": null,
+    "types": ["car_repair", "store"],
+    "categoryLabel": "Bengkel Otomotif UMKM",
+    "reviews": [
+      {
+        "text": { "text": "Mekanik jujur dan ramai pelanggan, tapi harus antre lama karena belum ada sistem reservasi jam servis atau website resmi." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Arif Budiman" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_05",
+    "displayName": { "text": "UMKM Keripik Pisang Tapis Jaya", "languageCode": "id" },
+    "formattedAddress": "Jl. Pagar Alam Gg. PU No. 18, Kedaton, Bandar Lampung, Lampung 35141",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.6,
+    "userRatingCount": 88,
+    "nationalPhoneNumber": "0821-7755-6600",
+    "websiteUri": null,
+    "types": ["food", "store"],
+    "categoryLabel": "UMKM Oleh-Oleh & F&B",
+    "reviews": [
+      {
+        "text": { "text": "Oleh-oleh khas Lampung yang sangat laris, namun pemesanan grosir reseller belum terdigitalisasi dan belum punya website katalog." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Sari Dewi" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_06",
+    "displayName": { "text": "Klinik Fisioterapi Gerak Pulih", "languageCode": "id" },
+    "formattedAddress": "Jl. Ahmad Yani No. 34, Metro Pusat, Kota Metro, Lampung 34111",
+    "city": "Metro",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 31,
+    "nationalPhoneNumber": "0812-8833-7711",
+    "websiteUri": null,
+    "types": ["physiotherapist", "medical_clinic", "health"],
+    "categoryLabel": "Klinik Fisioterapi",
+    "reviews": [
+      {
+        "text": { "text": "Terapis kompeten, tetapi penjadwalan sesi ulang pasien masih dicatat manual tanpa portal reservasi online maupun situs web." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Yoga Pratama" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_07",
+    "displayName": { "text": "Rumah Makan Pindang Meranjat Ummi", "languageCode": "id" },
+    "formattedAddress": "Jl. Sultan Agung No. 95, Sepang Jaya, Bandar Lampung, Lampung 35132",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.5,
+    "userRatingCount": 112,
+    "nationalPhoneNumber": "0811-7209-888",
+    "websiteUri": null,
+    "types": ["restaurant", "food"],
+    "categoryLabel": "UMKM Kuliner & Katering",
+    "reviews": [
+      {
+        "text": { "text": "Rasa autentik dan sering menerima pesanan katering kantor, namun belum punya website resmi atau formulir pemesanan online." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Dedy Kurniawan" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_08",
+    "displayName": { "text": "Klinik Prima Medika Digital", "languageCode": "id" },
+    "formattedAddress": "Jl. Jenderal Sudirman No. 120, Enggal, Bandar Lampung, Lampung 35118",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 4.8,
+    "userRatingCount": 95,
+    "nationalPhoneNumber": "0721-258888",
+    "websiteUri": "https://primamedikadigital.co.id",
+    "types": ["medical_clinic", "health"],
+    "categoryLabel": "Klinik Kesehatan Modern",
+    "reviews": [
+      {
+        "text": { "text": "Sudah memiliki website lengkap dan aplikasi antrean online yang sangat modern dan cepat." },
+        "rating": 5,
+        "authorAttribution": { "displayName": "Kevin Halim" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_09",
+    "displayName": { "text": "Klinik Herbal Lampung Sejahtera", "languageCode": "id" },
+    "formattedAddress": "Jl. Cut Meutia No. 41, Gulak Galik, Bandar Lampung, Lampung 35214",
+    "city": "Bandar Lampung",
+    "businessStatus": "CLOSED_TEMPORARILY",
+    "rating": 4.0,
+    "userRatingCount": 15,
+    "nationalPhoneNumber": "0721-489200",
+    "websiteUri": null,
+    "types": ["medical_clinic", "health"],
+    "categoryLabel": "Klinik Pengobatan",
+    "reviews": [
+      {
+        "text": { "text": "Klinik tutup sementara selama renovasi gedung." },
+        "rating": 4,
+        "authorAttribution": { "displayName": "Tono" }
+      }
+    ]
+  },
+  {
+    "id": "sim_umkm_10",
+    "displayName": { "text": "Salon & Spa Cantika UMKM", "languageCode": "id" },
+    "formattedAddress": "Jl. Sisingamangaraja No. 17, Gedong Air, Bandar Lampung, Lampung 35151",
+    "city": "Bandar Lampung",
+    "businessStatus": "OPERATIONAL",
+    "rating": 3.4,
+    "userRatingCount": 7,
+    "nationalPhoneNumber": null,
+    "websiteUri": null,
+    "types": ["beauty_salon", "store"],
+    "categoryLabel": "UMKM Jasa Kecantikan",
+    "reviews": [
+      {
+        "text": { "text": "Tidak ada nomor kontak yang bisa dihubungi dan jadwal buka tidak menentu." },
+        "rating": 3,
+        "authorAttribution": { "displayName": "Lina" }
+      }
+    ]
+  }
+]

@@ -1,10 +1,32 @@
-import { CheckCircle2, ChevronDown, ChevronUp, Loader2, TriangleAlert } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
+  TriangleAlert,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import type { TraceStep } from '@/mocks/demoStore';
 
-export function TracePanel({ steps, isLive = false }: { steps: TraceStep[]; isLive?: boolean }) {
+export interface TraceStepItem {
+  id: string;
+  timestamp: string;
+  agent: string;
+  tool: string;
+  status: 'done' | 'running' | 'warning' | 'error';
+  summary: string;
+  payload: Record<string, unknown>;
+}
+
+export function TracePanel({
+  steps,
+  isLive = false,
+}: {
+  steps: TraceStepItem[];
+  isLive?: boolean;
+}) {
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
 
   const toggleJson = (id: string) => {
@@ -37,6 +59,8 @@ export function TracePanel({ steps, isLive = false }: { steps: TraceStep[]; isLi
             >
               {step.status === 'running' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+              ) : step.status === 'error' ? (
+                <AlertCircle className="h-3.5 w-3.5 text-status-dangerText" />
               ) : step.status === 'warning' ? (
                 <TriangleAlert className="h-3.5 w-3.5 text-status-cautionText" />
               ) : (
@@ -45,11 +69,13 @@ export function TracePanel({ steps, isLive = false }: { steps: TraceStep[]; isLi
             </span>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <Badge variant="pastelSage" className="text-[11px]">
                   {step.agent}
                 </Badge>
-                <code className="font-mono text-[11.5px] text-ink-secondary">{step.tool}</code>
+                <code className="truncate font-mono text-[11.5px] text-ink-secondary">
+                  {step.tool}
+                </code>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[11px] tabular-nums text-ink-muted">

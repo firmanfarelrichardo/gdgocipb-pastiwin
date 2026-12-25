@@ -86,3 +86,66 @@ export const SYSTEM_DEFAULT_MODELS = {
   fast: 'deepseek-chat',
   fallback: 'gemini-2.5-flash',
 } as const;
+
+export const DEFAULT_SCORE_THRESHOLD = 65;
+export const MIN_SCORE_THRESHOLD = 50;
+export const MAX_SCORE_THRESHOLD = 90;
+export const MAX_PIPELINE_CONCURRENCY = 3;
+
+export interface DemoPreset {
+  id: 'preset-apotek-pbf' | 'preset-kafe-kopi' | 'preset-dev-umkm';
+  title: string;
+  badge: string;
+  goalPrompt: string;
+  docMode: 'UPLOADED_PDF' | 'FILLED_DOCX' | 'AI_PDF';
+  channel: 'WHATSAPP' | 'EMAIL';
+  scoreThreshold: number;
+  useDefaultTemplate: boolean;
+  defaultFileName?: string;
+  defaultPlaceholders?: readonly string[];
+}
+
+export const DEMO_PRESETS: readonly DemoPreset[] = [
+  {
+    id: 'preset-apotek-pbf',
+    title: 'Apotek -> Pabrik Obat',
+    badge: 'Mode .docx',
+    goalPrompt:
+      'Cari 5 pabrik obat atau distributor PBF resmi aktif di Lampung dengan rating minimal 4.0 dan memiliki kontak kantor untuk kerja sama suplai apotek.',
+    docMode: 'FILLED_DOCX',
+    channel: 'WHATSAPP',
+    scoreThreshold: 65,
+    useDefaultTemplate: true,
+    defaultFileName: 'template_kerjasama_apotek.docx',
+    defaultPlaceholders: [
+      '{{nama_mitra}}',
+      '{{alamat_mitra}}',
+      '{{alasan_kecocokan}}',
+      '{{tanggal}}',
+      '{{nama_pengirim}}',
+    ],
+  },
+  {
+    id: 'preset-kafe-kopi',
+    title: 'Kafe -> Supplier Kopi',
+    badge: 'Mode PDF',
+    goalPrompt:
+      'Cari 5 roastery atau supplier biji kopi Arabika dan Robusta aktif di Bandar Lampung dengan rating baik serta nomor WhatsApp/telepon kantor.',
+    docMode: 'UPLOADED_PDF',
+    channel: 'WHATSAPP',
+    scoreThreshold: 65,
+    useDefaultTemplate: true,
+    defaultFileName: 'profil_apotek_contoh.pdf',
+  },
+  {
+    id: 'preset-dev-umkm',
+    title: 'Developer -> Klinik/UMKM',
+    badge: 'AI Proposal',
+    goalPrompt:
+      'Cari 5 klinik kesehatan atau UMKM aktif di Lampung yang belum memiliki website resmi atau membutuhkan sistem reservasi dan digitalisasi operasional.',
+    docMode: 'AI_PDF',
+    channel: 'EMAIL',
+    scoreThreshold: 70,
+    useDefaultTemplate: false,
+  },
+] as const;
