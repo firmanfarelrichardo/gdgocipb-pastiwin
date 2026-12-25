@@ -1,9 +1,35 @@
 import { Badge } from '@/components/ui/badge';
-import type { DynamicRubric, RubricEvaluationItem } from '@/mocks/demoStore';
+
+export interface RubricFilterView {
+  field: string;
+  expected: string;
+  reason?: string;
+}
+
+export interface RubricCriterionView {
+  id: string;
+  name: string;
+  weight: number;
+  type?: string;
+  description?: string;
+}
+
+export interface RubricView {
+  hard_filters: RubricFilterView[];
+  weighted_criteria: RubricCriterionView[];
+}
+
+export interface RubricEvaluationView {
+  criterion_id: string;
+  criterion_name: string;
+  max_weight: number;
+  awarded_score: number;
+  evidence: string;
+}
 
 interface RubricCardProps {
-  rubric?: DynamicRubric;
-  evaluation?: RubricEvaluationItem[];
+  rubric?: RubricView | null;
+  evaluation?: RubricEvaluationView[] | null;
   threshold?: number;
 }
 
@@ -12,11 +38,17 @@ export function RubricCard({ rubric, evaluation, threshold }: RubricCardProps) {
     return (
       <div className="space-y-4">
         {evaluation.map((item) => {
-          const pct = item.max_weight > 0 ? Math.min(100, Math.round((item.awarded_score / item.max_weight) * 100)) : 0;
+          const pct =
+            item.max_weight > 0
+              ? Math.min(100, Math.round((item.awarded_score / item.max_weight) * 100))
+              : 0;
           return (
-            <div key={item.criterion_id} className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.07)] bg-panel-muted/60 p-4">
+            <div
+              key={item.criterion_id}
+              className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.07)] bg-panel-muted/60 p-4"
+            >
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-medium text-ink-primary">{item.criterion_name}</span>
+                <span className="min-w-0 font-medium text-ink-primary">{item.criterion_name}</span>
                 <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-primary-hover">
                   {item.awarded_score}/{item.max_weight} pts
                 </span>
@@ -41,7 +73,12 @@ export function RubricCard({ rubric, evaluation, threshold }: RubricCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {rubric.hard_filters.map((filter) => (
-            <Badge key={filter.field} variant="outline" className="rounded-full font-mono text-[11px]">
+            <Badge
+              key={`${filter.field}-${filter.expected}`}
+              variant="outline"
+              className="rounded-full font-mono text-[11px]"
+              title={filter.reason}
+            >
               {filter.field}: {filter.expected}
             </Badge>
           ))}
