@@ -6,7 +6,14 @@ export interface SeedWorkspaceResult {
   sampleRunId: string;
 }
 
-// shortcut: fallback seed inside apps/api until Dev 3 merges supabase/seed.ts (D3-01); swap import once D3-01 lands.
+const DOCX_MIME =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/**
+ * Mengisi data contoh awal secara idempoten (1 agent_run Preset 1 lengkap untuk Replay Trace,
+ * 3 leads dengan rincian evidence, 2 dokumen kerja sama contoh, dan antrean outreach).
+ * Selaras dengan supabase/seed.ts (D3-01 / D3-11).
+ */
 export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceResult> {
   const supabase = requireSupabaseAdmin();
 
@@ -24,101 +31,182 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
   let sampleRunId = existingRuns.data?.[0]?.id as string | undefined;
 
   if (!sampleRunId) {
+    const baseTime = Date.now() - 24_800;
+    const at = (offsetMs: number) => new Date(baseTime + offsetMs).toISOString();
+
+    const dynamicRubric = {
+      is_valid_b2b_request: true,
+      rejection_reason: null,
+      search_query: 'pabrik obat PBF farmasi Lampung',
+      target_city: 'Lampung',
+      hard_filters: [
+        {
+          field: 'business_status',
+          expected: 'OPERATIONAL',
+          reason: 'Mitra wajib masih aktif beroperasi.',
+        },
+        {
+          field: 'min_rating',
+          expected: '4.0',
+          reason: 'Reputasi minimal rating 4.0.',
+        },
+      ],
+      weighted_criteria: [
+        {
+          id: 'c1',
+          name: 'Kesesuaian Pabrik/PBF',
+          type: 'SEMANTIC_LLM',
+          description: 'Pabrik farmasi atau distributor PBF resmi, bukan apotek eceran',
+          weight: 35,
+        },
+        {
+          id: 'c2',
+          name: 'Reputasi & Ulasan',
+          type: 'NUMERIC_RULE',
+          description: 'Rating dan jumlah ulasan Google Places',
+          weight: 25,
+        },
+        {
+          id: 'c3',
+          name: 'Kelengkapan Kontak Resmi',
+          type: 'NUMERIC_RULE',
+          description: 'Memiliki nomor telepon kantor atau situs web resmi',
+          weight: 25,
+        },
+        {
+          id: 'c4',
+          name: 'Wilayah Lampung',
+          type: 'SEMANTIC_LLM',
+          description: 'Berlokasi di wilayah Lampung',
+          weight: 15,
+        },
+      ],
+      subtasks: [
+        'Susun Dynamic Qualification Rubric untuk pabrik obat/PBF Lampung',
+        'Cari kandidat bisnis melalui direktori resmi',
+        'Audit kelayakan berbasis bukti (evidence grounding)',
+        'Siapkan dokumen kerja sama & draf outreach ke Approval Gate',
+      ],
+    };
+
     const runInsert = await supabase
       .from('agent_runs')
       .insert({
         workspace_id: workspaceId,
         goal_prompt:
           'Cari 5 pabrik obat atau PBF resmi yang aktif di Lampung, rating minimal 4.0, dan memiliki kontak kantor untuk kerja sama suplai apotek.',
-        dynamic_rubric_json: {
-          is_valid_b2b_request: true,
-          rejection_reason: null,
-          search_query: 'pabrik obat PBF farmasi Lampung',
-          target_city: 'Lampung',
-          hard_filters: [
-            {
-              field: 'business_status',
-              expected: 'OPERATIONAL',
-              reason: 'Mitra wajib masih aktif beroperasi.',
-            },
-            {
-              field: 'min_rating',
-              expected: '4.0',
-              reason: 'Reputasi minimal rating 4.0.',
-            },
-          ],
-          weighted_criteria: [
-            {
-              id: 'c1',
-              name: 'Kesesuaian Pabrik/PBF',
-              type: 'SEMANTIC_LLM',
-              description: 'Pabrik farmasi atau distributor PBF resmi, bukan apotek eceran',
-              weight: 35,
-            },
-            {
-              id: 'c2',
-              name: 'Reputasi & Ulasan',
-              type: 'NUMERIC_RULE',
-              description: 'Rating dan jumlah ulasan Google Places',
-              weight: 25,
-            },
-            {
-              id: 'c3',
-              name: 'Kelengkapan Kontak Resmi',
-              type: 'NUMERIC_RULE',
-              description: 'Memiliki nomor telepon kantor atau situs web resmi',
-              weight: 25,
-            },
-            {
-              id: 'c4',
-              name: 'Wilayah Lampung',
-              type: 'SEMANTIC_LLM',
-              description: 'Berlokasi di wilayah Lampung',
-              weight: 15,
-            },
-          ],
-          subtasks: [
-            'Susun Dynamic Qualification Rubric untuk pabrik obat/PBF Lampung',
-            'Cari kandidat bisnis melalui direktori resmi',
-            'Audit kelayakan berbasis bukti (evidence grounding)',
-            'Siapkan dokumen kerja sama & draf outreach ke Approval Gate',
-          ],
-        },
+        dynamic_rubric_json: dynamicRubric,
         score_threshold: 65,
         doc_mode: 'FILLED_DOCX',
-        subtasks_json: [
-          'Susun Dynamic Qualification Rubric',
-          'Cari kandidat pabrik/PBF Lampung',
-          'Evaluasi bukti kelayakan tiap mitra',
-          'Antrekan draf penawaran ke Batch Approval Gate',
-        ],
+        subtasks_json: dynamicRubric.subtasks,
         tool_trace_json: [
           {
             type: 'RUBRIC_CREATED',
-            timestamp: new Date().toISOString(),
+            timestamp: at(2_200),
             agent: 'Mini CEO Orchestrator',
-            payload: { criteriaCount: 4, totalWeight: 100 },
+            tool: 'plan_subtasks',
+            status: 'done',
+            payload: {
+              rubric: dynamicRubric,
+              hard_filters: dynamicRubric.hard_filters,
+              weighted_criteria: dynamicRubric.weighted_criteria,
+              subtasks: dynamicRubric.subtasks,
+              totalWeight: 100,
+            },
           },
           {
             type: 'TOOL_CALL',
-            timestamp: new Date().toISOString(),
+            timestamp: at(6_400),
             agent: 'Prospect & Auditor Agent',
             tool: 'search_business_directory',
             status: 'done',
-            payload: { found: 3, dataSource: 'SIMULATED_FALLBACK' },
+            payload: { found: 3, dataSource: 'SIMULATED_FALLBACK', city: 'Lampung' },
+          },
+          {
+            type: 'LEAD_AUDITED',
+            timestamp: at(12_800),
+            agent: 'Prospect & Auditor Agent',
+            tool: 'evaluate_partner_rubric',
+            status: 'done',
+            payload: {
+              companyName: 'PT Farma Nusantara Lampung',
+              city: 'Bandar Lampung',
+              score: 88,
+              threshold: 65,
+              qualified: true,
+              status: 'QUALIFIED',
+            },
+          },
+          {
+            type: 'LEAD_AUDITED',
+            timestamp: at(15_600),
+            agent: 'Prospect & Auditor Agent',
+            tool: 'evaluate_partner_rubric',
+            status: 'done',
+            payload: {
+              companyName: 'PT Medika Lampung Sejahtera',
+              city: 'Bandar Lampung',
+              score: 79,
+              threshold: 65,
+              qualified: true,
+              status: 'QUALIFIED',
+            },
+          },
+          {
+            type: 'LEAD_AUDITED',
+            timestamp: at(17_900),
+            agent: 'Prospect & Auditor Agent',
+            tool: 'evaluate_partner_rubric',
+            status: 'warning',
+            payload: {
+              companyName: 'Apotek Eceran Maju Jaya',
+              city: 'Bandar Lampung',
+              score: 32,
+              threshold: 65,
+              qualified: false,
+              status: 'DISQUALIFIED',
+            },
+          },
+          {
+            type: 'DOC_READY',
+            timestamp: at(20_800),
+            agent: 'Document & Proposal Agent',
+            tool: 'prepare_cooperation_doc',
+            status: 'done',
+            payload: {
+              companyName: 'PT Farma Nusantara Lampung',
+              docMode: 'FILLED_DOCX',
+              fileUrl: '/templates/template_kerjasama_apotek.docx',
+            },
+          },
+          {
+            type: 'DRAFT_STAGED',
+            timestamp: at(23_100),
+            agent: 'Outreach & Reviser Agent',
+            tool: 'stage_outreach_draft',
+            status: 'done',
+            payload: {
+              companyName: 'PT Farma Nusantara Lampung',
+              channel: 'WHATSAPP',
+              approvalStatus: 'PENDING_APPROVAL',
+            },
           },
           {
             type: 'COMPLETE',
-            timestamp: new Date().toISOString(),
+            timestamp: at(24_800),
+            status: 'done',
             payload: {
               status: 'COMPLETED',
               qualifiedCount: 2,
               disqualifiedCount: 1,
+              failedCount: 0,
+              dataSource: 'SIMULATED_FALLBACK',
               estimatedCostIdr: 185.5,
+              durationMs: 24800,
             },
           },
         ],
-        token_usage_json: { promptTokens: 1820, completionTokens: 640 },
+        token_usage_json: { promptTokens: 1820, completionTokens: 640, estimatedCostIdr: 185.5 },
         estimated_cost_idr: 185.5,
         model_source: 'SYSTEM',
         model_used: 'deepseek-reasoner',
@@ -158,6 +246,39 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       rubric_evaluation_json: {
         passed_hard_filters: true,
         failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 32,
+            evidence:
+              'Kategori bisnis tercatat sebagai Pabrik Farmasi & PBF dengan distribusi grosir resmi.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 22,
+            evidence: 'Rating Google Places 4.7 dari 48 ulasan mitra apotek di Bandar Lampung.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 21,
+            evidence:
+              'Tersedia nomor telepon kantor 0721-555123 dan situs resmi farmanusantara.co.id.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 13,
+            evidence: 'Berlokasi di Jl. Soekarno Hatta Km 7, Bandar Lampung.',
+          },
+        ],
         executive_summary:
           'Distributor PBF resmi di Bandar Lampung dengan reputasi ulasan 4.7 dan kontak kantor lengkap.',
         recommended_angle: 'Tawarkan kerja sama pengadaan rutin bulanan untuk Apotek Sehat Lampung.',
@@ -187,6 +308,38 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       rubric_evaluation_json: {
         passed_hard_filters: true,
         failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 30,
+            evidence:
+              'Terdaftar sebagai Pedagang Besar Farmasi yang melayani pengiriman rutin ke apotek.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 19,
+            evidence: 'Rating 4.5 dari 31 ulasan pelanggan bisnis di Bandar Lampung.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 18,
+            evidence: 'Tersedia nomor telepon kantor 0721-778901 dan situs medikalampung.id.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 12,
+            evidence: 'Berlokasi di Jl. Antasari No. 42, Bandar Lampung.',
+          },
+        ],
         executive_summary:
           'PBF aktif wilayah Lampung dengan pengiriman rutin ke apotek mitra dan layanan responsif.',
         recommended_angle: 'Tekankan kebutuhan stok obat generik dan vitamin secara terjadwal.',
@@ -215,6 +368,38 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       rubric_evaluation_json: {
         passed_hard_filters: true,
         failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 5,
+            evidence:
+              'Kategori bisnis adalah Apotek Eceran ritel, bukan pabrik farmasi atau distributor PBF.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 10,
+            evidence: 'Rating 4.1 dengan 14 ulasan konsumen ritel.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 7,
+            evidence: 'Hanya tersedia telepon lokal 0721-334455 tanpa situs resmi.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 10,
+            evidence: 'Berlokasi di Bandar Lampung.',
+          },
+        ],
         executive_summary:
           'Merupakan apotek ritel eceran, bukan pabrik farmasi maupun distributor PBF.',
         recommended_angle: 'Tidak direkomendasikan untuk kerja sama pemasok grosir.',
@@ -227,7 +412,7 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
   const leadUpsert = await supabase
     .from('leads')
     .upsert(sampleLeads, { onConflict: 'workspace_id,company_name,city' })
-    .select('id, company_name, status');
+    .select('id, company_name, address, status');
 
   if (leadUpsert.error || !leadUpsert.data) {
     throw new AppError(500, 'INTERNAL_ERROR', 'Gagal mengisi data mitra contoh.');
@@ -246,6 +431,12 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
     (existingProposals.data ?? []).map((row) => String(row.lead_id)),
   );
 
+  const tanggalSeed = new Date().toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+
   for (const lead of leadUpsert.data) {
     const leadId = String(lead.id);
     const status = String(lead.status);
@@ -253,21 +444,78 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       continue;
     }
 
+    const isContacted = status === 'CONTACTED';
+
+    const proposalPayload: Record<string, unknown> = isContacted
+      ? {
+          workspace_id: workspaceId,
+          lead_id: leadId,
+          doc_mode: 'AI_PDF' as const,
+          template_variables_json: null,
+          structured_content_json: {
+            proposal_title: `Proposal Kemitraan Suplai Farmasi untuk ${lead.company_name}`,
+            identified_gaps: [
+              'Kebutuhan jadwal pengadaan rutin obat generik dan vitamin tanpa kekosongan stok.',
+              'Perlunya kanal pemesanan B2B terjadwal dengan estimasi pengiriman transparan.',
+            ],
+            proposed_solutions: [
+              'Kontrak suplai bulanan terjadwal dengan prioritas ketersediaan stok apotek.',
+              'Koordinasi pesanan terstruktur langsung antara tim pengadaan Apotek Sehat Lampung dan PBF.',
+            ],
+            packages: [
+              {
+                tier: 'Basic',
+                name: 'Suplai Rintisan Bulanan',
+                price_idr: 2500000,
+                deliverables: [
+                  'Pengiriman terjadwal 2x per bulan',
+                  'Daftar harga grosir obat generik esensial',
+                ],
+              },
+              {
+                tier: 'Pro',
+                name: 'Kemitraan Stok Terpadu',
+                price_idr: 6500000,
+                deliverables: [
+                  'Pengiriman mingguan prioritas wilayah Bandar Lampung',
+                  'Termin pembayaran 30 hari dan laporan stok rutin',
+                ],
+              },
+              {
+                tier: 'Enterprise',
+                name: 'Distribusi Penuh Multi-Cabang',
+                price_idr: 15000000,
+                deliverables: [
+                  'Alokasi buffer stok khusus dan SLA pengiriman 24 jam',
+                  'Dedicated account manager serta evaluasi kuartalan',
+                ],
+              },
+            ],
+            recommended_tier: 'Pro',
+          },
+          file_url: '/templates/profil_apotek_contoh.pdf',
+          file_mime_type: 'application/pdf',
+        }
+      : {
+          workspace_id: workspaceId,
+          lead_id: leadId,
+          doc_mode: 'FILLED_DOCX' as const,
+          template_variables_json: {
+            nama_mitra: String(lead.company_name),
+            alamat_mitra: String(lead.address ?? 'Bandar Lampung'),
+            alasan_kecocokan:
+              'Reputasi distribusi PBF resmi 4.7 di Bandar Lampung dengan kontak kantor lengkap dan pengiriman tepat waktu.',
+            tanggal: tanggalSeed,
+            nama_pengirim: 'Apotek Sehat Lampung',
+          },
+          structured_content_json: null,
+          file_url: '/templates/template_kerjasama_apotek.docx',
+          file_mime_type: DOCX_MIME,
+        };
+
     const proposalInsert = await supabase
       .from('proposals')
-      .insert({
-        workspace_id: workspaceId,
-        lead_id: leadId,
-        doc_mode: 'FILLED_DOCX',
-        template_variables_json: {
-          nama_mitra: lead.company_name,
-          kota: 'Bandar Lampung',
-          nama_pengirim: 'Apotek Sehat Lampung',
-        },
-        file_url: `https://temuinrekan.example/templates/${workspaceId}/${leadId}.docx`,
-        file_mime_type:
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      })
+      .insert(proposalPayload)
       .select('id')
       .single();
 
@@ -275,7 +523,7 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       throw new AppError(500, 'INTERNAL_ERROR', 'Gagal membuat proposal contoh.');
     }
 
-    const isContacted = status === 'CONTACTED';
+    const sentAtIso = isContacted ? new Date().toISOString() : null;
     const outreachInsert = await supabase.from('outreach_queue').insert({
       workspace_id: workspaceId,
       lead_id: leadId,
@@ -283,13 +531,20 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       channel: isContacted ? 'EMAIL' : 'WHATSAPP',
       subject: isContacted ? 'Penawaran Kerja Sama Suplai Apotek Sehat Lampung' : null,
       draft_message: isContacted
-        ? `Yth. Tim ${lead.company_name}, kami dari Apotek Sehat Lampung tertarik menjajaki kerja sama pengadaan obat rutin bulanan. Lampiran surat kerja sama telah kami sertakan.`
-        : `Halo Tim ${lead.company_name}, kami dari Apotek Sehat Lampung ingin mengajukan kerja sama suplai farmasi rutin untuk wilayah Bandar Lampung. Surat permohonan resmi terlampir.`,
+        ? `Yth. Tim ${lead.company_name},\n\nPerkenalkan kami dari Apotek Sehat Lampung. Melihat rekam jejak pengiriman rutin Anda ke apotek wilayah Bandar Lampung, kami tertarik menjajaki kerja sama pengadaan obat generik dan vitamin bulanan.\n\nProposal kerja sama resmi dapat ditinjau melalui tautan dokumen terlampir.\n\nHormat kami,\nBudi Santoso`
+        : `Halo Tim ${lead.company_name}, kami dari Apotek Sehat Lampung melihat profil PBF Anda di Bandar Lampung sangat sesuai untuk kebutuhan pengadaan rutin apotek kami. Surat permohonan kerja sama resmi sudah kami siapkan pada dokumen terlampir. Apakah ada waktu diskusi singkat minggu ini?`,
       approval_status: isContacted ? 'SENT' : 'PENDING_APPROVAL',
       revision_count: 0,
-      sent_at: isContacted ? new Date().toISOString() : null,
+      approved_by: isContacted ? 'Budi Santoso' : null,
+      sent_at: sentAtIso,
       sandbox_payload_json: isContacted
-        ? { sandboxStatus: 'DELIVERED_TO_SANDBOX', testEmailStatus: 'SKIPPED' }
+        ? {
+            sandboxStatus: 'DELIVERED_TO_SANDBOX',
+            testEmailStatus: 'SKIPPED',
+            whatsappPreviewUrl:
+              'https://wa.me/62721778901?text=Yth.%20Tim%20PT%20Medika%20Lampung%20Sejahtera',
+            dispatchedAt: sentAtIso,
+          }
         : null,
     });
 
@@ -303,4 +558,3 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
     sampleRunId,
   };
 }
-

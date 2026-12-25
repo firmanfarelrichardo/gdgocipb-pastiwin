@@ -1,0 +1,468 @@
+import { randomUUID } from 'node:crypto';
+import {
+  AiProposalContentSchema,
+  DEFAULT_AI_PROPOSAL_PRICE_RANGES,
+  FilledDocxVariablesSchema,
+  SseAgentEventSchema,
+  type AiProposalContent,
+  type DocMode,
+  type PartnerAudit,
+  type SseAgentEvent,
+} from '@temuinrekan/shared';
+import { requireSupabaseAdmin } from '../config/supabase.js';
+import {
+  DOCX_MIME_TYPE,
+  PDF_MIME_TYPE,
+  extractDocxPlaceholders,
+  extractPdfText,
+  loadDefaultTemplateForMode,
+  renderFilledDocx,
+  renderProposalPdfBuffer,
+} from '../lib/docProcessor.js';
+import {
+  generateStructuredJson,
+  type LlmRouterRuntimeConfig,
+  type TokenUsage,
+} from '../lib/llmRouter.js';
+import type { WorkspaceRecord } from '../middleware/workspace.js';
+import type { LeadRecord, ProposalRecord } from './pipeline.js';
+
+// System prompt statis untuk memaksimalkan Prefix Caching (AGENT_SPEC.md Bagian 4C).
+export const DOCUMENT_AGENT_SYSTEM_PROMPT = `Anda adalah B2B Document & Proposal Specialist pada TemuinRekan.
+Tugas Anda menyiapkan isi dokumen kerja sama yang personal untuk mitra B2B yang telah lolos kualifikasi berdasarkan profil bisnis pengirim, hasil audit mitra, dan tujuan kerja sama pengguna.
+ATURAN MUTLAK:
+1. Jika mode adalah FILLED_DOCX: isi seluruh key pada daftar placeholder template dengan nilai yang akurat, formal, berbahasa Indonesia baku, dan relevan dengan profil mitra target. Jangan biarkan ada placeholder kosong.
+2. Jika mode adalah AI_PDF: susun temuan celah/kebutuhan bisnis berdasarkan bukti audit, tawarkan 3 tingkatan paket (Basic, Pro, Enterprise) yang nilainya berada di dalam rentang harga yang diizinkan pada instruksi, dan pilih satu "recommended_tier".
+3. Keluarkan HANYA objek JSON valid sesuai skema.`;
+
+export interface UploadedDocumentRecord {
+  id: string;
+  workspace_id: string;
+  file_name: string;
+  doc_type: 'UPLOADED_PDF' | 'FILLED_DOCX';
+  storage_path: string;
+  file_url: string;
+  detected_placeholders_json: string[];
+  extracted_text: string | null;
+}
+
+export interface DocumentAgentStore {
+  getUploadedDocument: (
+    workspaceId: string,
+    uploadedDocId: string,
+  ) => Promise<UploadedDocumentRecord | null>;
+  downloadUploadedTemplate: (storagePath: string) => Promise<Buffer>;
+  uploadGeneratedDocument: (input: {
+    storagePath: string;
+    buffer: Buffer;
+    contentType: string;
+  }) => Promise<string>;
+  insertProposal: (payload: {
+    id: string;
+    workspace_id: string;
+    lead_id: string;
+    doc_mode: DocMode;
+    template_variables_json: Record<string, unknown> | null;
+    structured_content_json: Record<string, unknown> | null;
+    file_url: string;
+    file_mime_type: string;
+  }) => Promise<ProposalRecord>;
+}
+
+export interface DocumentAgentDeps {
+  store: DocumentAgentStore;
+  generateJson: typeof generateStructuredJson;
+  loadDefaultTemplate: typeof loadDefaultTemplateForMode;
+  renderDocx: typeof renderFilledDocx;
+  renderPdf: typeof renderProposalPdfBuffer;
+  extractPlaceholders: typeof extractDocxPlaceholders;
+  extractPdfSummary: typeof extractPdfText;
+}
+
+export interface RunDocumentAgentParams {
+  workspace: WorkspaceRecord;
+  lead: LeadRecord;
+  audit: PartnerAudit;
+  goalPrompt: string;
+  docMode: DocMode;
+  uploadedDocId?: string;
+  llmConfig?: LlmRouterRuntimeConfig;
+}
+
+function createSupabaseDocumentAgentStore(): DocumentAgentStore {
+  return {
+    async getUploadedDocument(workspaceId, uploadedDocId) {
+      const supabase = requireSupabaseAdmin();
+      const { data, error } = await supabase
+        .from('uploaded_documents')
+        .select('*')
+        .eq('id', uploadedDocId)
+        .eq('workspace_id', workspaceId)
+        .maybeSingle();
+
+      if (error || !data) return null;
+      return {
+        id: String(data.id),
+        workspace_id: String(data.workspace_id),
+        file_name: String(data.file_name),
+        doc_type: data.doc_type as 'UPLOADED_PDF' | 'FILLED_DOCX',
+        storage_path: String(data.storage_path),
+        file_url: String(data.file_url),
+        detected_placeholders_json: Array.isArray(data.detected_placeholders_json)
+          ? data.detected_placeholders_json.map(String)
+          : [],
+        extracted_text: typeof data.extracted_text === 'string' ? data.extracted_text : null,
+      };
+    },
+    async downloadUploadedTemplate(storagePath) {
+      const supabase = requireSupabaseAdmin();
+      const { data, error } = await supabase.storage
+        .from('uploaded-templates')
+        .download(storagePath);
+
+      if (error || !data) {
+        throw new Error(`Gagal mengunduh template unggahan (${storagePath}): ${error?.message ?? 'unknown'}`);
+      }
+      const arrayBuf = await data.arrayBuffer();
+      return Buffer.from(arrayBuf);
+    },
+    async uploadGeneratedDocument({ storagePath, buffer, contentType }) {
+      const supabase = requireSupabaseAdmin();
+      const uploadRes = await supabase.storage
+        .from('generated-documents')
+        .upload(storagePath, buffer, { contentType, upsert: true });
+
+      if (uploadRes.error) {
+        throw new Error(`Gagal mengunggah dokumen hasil: ${uploadRes.error.message}`);
+      }
+
+      const publicRes = supabase.storage
+        .from('generated-documents')
+        .getPublicUrl(storagePath);
+
+      return publicRes.data.publicUrl;
+    },
+    async insertProposal(payload) {
+      const supabase = requireSupabaseAdmin();
+      const { data, error } = await supabase
+        .from('proposals')
+        .insert(payload)
+        .select('*')
+        .single();
+
+      if (error || !data) {
+        throw new Error(`Gagal menyimpan proposal: ${error?.message ?? 'unknown'}`);
+      }
+      return data as ProposalRecord;
+    },
+  };
+}
+
+function buildFallbackVariableValue(
+  key: string,
+  workspace: WorkspaceRecord,
+  lead: LeadRecord,
+  audit: PartnerAudit,
+): string {
+  const normalized = key.toLowerCase();
+  const todayId = new Date().toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  if (normalized.includes('mitra') || normalized.includes('perusahaan') || normalized.includes('company')) {
+    if (normalized.includes('alamat') || normalized.includes('address')) {
+      return lead.address || lead.city;
+    }
+    return lead.company_name;
+  }
+  if (normalized.includes('alamat') || normalized.includes('address')) {
+    return lead.address || lead.city;
+  }
+  if (normalized.includes('kota') || normalized.includes('city')) {
+    return lead.city;
+  }
+  if (normalized.includes('alasan') || normalized.includes('kecocokan') || normalized.includes('ringkasan')) {
+    return audit.executive_summary;
+  }
+  if (normalized.includes('tanggal') || normalized.includes('date')) {
+    return todayId;
+  }
+  if (normalized.includes('pemilik') || normalized.includes('owner') || normalized.includes('pic')) {
+    return workspace.owner_name;
+  }
+  if (normalized.includes('kontak') || normalized.includes('contact')) {
+    return workspace.contact_info;
+  }
+  if (normalized.includes('pengirim') || normalized.includes('sender') || normalized.includes('bisnis')) {
+    return workspace.business_name;
+  }
+  return audit.recommended_angle;
+}
+
+function makeDocReadyEvent(params: {
+  lead: LeadRecord;
+  proposal: ProposalRecord;
+  docMode: DocMode;
+}): SseAgentEvent {
+  return SseAgentEventSchema.parse({
+    type: 'DOC_READY',
+    timestamp: new Date().toISOString(),
+    agent: 'Document & Proposal Agent',
+    tool: 'prepare_cooperation_doc',
+    status: 'done',
+    payload: {
+      leadId: params.lead.id,
+      companyName: params.lead.company_name,
+      proposalId: params.proposal.id,
+      docMode: params.docMode,
+      fileUrl: params.proposal.file_url,
+    },
+  });
+}
+
+export async function runDocumentAgent(
+  params: RunDocumentAgentParams,
+  emit: (event: SseAgentEvent) => void,
+  customDeps: Partial<DocumentAgentDeps> = {},
+): Promise<{ proposal: ProposalRecord; usage: TokenUsage }> {
+  const deps: DocumentAgentDeps = {
+    store: customDeps.store ?? createSupabaseDocumentAgentStore(),
+    generateJson: customDeps.generateJson ?? generateStructuredJson,
+    loadDefaultTemplate: customDeps.loadDefaultTemplate ?? loadDefaultTemplateForMode,
+    renderDocx: customDeps.renderDocx ?? renderFilledDocx,
+    renderPdf: customDeps.renderPdf ?? renderProposalPdfBuffer,
+    extractPlaceholders: customDeps.extractPlaceholders ?? extractDocxPlaceholders,
+    extractPdfSummary: customDeps.extractPdfSummary ?? extractPdfText,
+  };
+
+  const proposalId = randomUUID();
+
+  // MODE 1: UPLOADED_PDF (Tier 0 — 0 LLM call, Rp 0)
+  if (params.docMode === 'UPLOADED_PDF') {
+    let fileUrl = '/templates/profil_apotek_contoh.pdf';
+    let extractedText: string | null = null;
+
+    if (params.uploadedDocId) {
+      const uploaded = await deps.store.getUploadedDocument(
+        params.workspace.id,
+        params.uploadedDocId,
+      );
+      if (uploaded) {
+        fileUrl = uploaded.file_url;
+        extractedText = uploaded.extracted_text;
+      }
+    }
+
+    if (!extractedText && fileUrl === '/templates/profil_apotek_contoh.pdf') {
+      try {
+        const bundled = await deps.loadDefaultTemplate('UPLOADED_PDF');
+        extractedText = await deps.extractPdfSummary(bundled.buffer, 2000);
+      } catch {
+        extractedText = null;
+      }
+    }
+
+    const proposal = await deps.store.insertProposal({
+      id: proposalId,
+      workspace_id: params.workspace.id,
+      lead_id: params.lead.id,
+      doc_mode: 'UPLOADED_PDF',
+      template_variables_json: null,
+      structured_content_json: extractedText ? { extracted_text: extractedText } : null,
+      file_url: fileUrl,
+      file_mime_type: PDF_MIME_TYPE,
+    });
+
+    emit(makeDocReadyEvent({ lead: params.lead, proposal, docMode: 'UPLOADED_PDF' }));
+
+    return {
+      proposal,
+      usage: { promptTokens: 0, completionTokens: 0, estimatedCostIdr: 0 },
+    };
+  }
+
+  // MODE 2: FILLED_DOCX (Auto-Fill template .docx per mitra via docxtemplater)
+  if (params.docMode === 'FILLED_DOCX') {
+    let templateBuffer: Buffer;
+    let placeholders: string[] = [];
+
+    const uploaded = params.uploadedDocId
+      ? await deps.store.getUploadedDocument(params.workspace.id, params.uploadedDocId)
+      : null;
+
+    if (uploaded && uploaded.doc_type === 'FILLED_DOCX') {
+      templateBuffer = await deps.store.downloadUploadedTemplate(uploaded.storage_path);
+      placeholders =
+        uploaded.detected_placeholders_json.length > 0
+          ? uploaded.detected_placeholders_json
+          : deps.extractPlaceholders(templateBuffer);
+    } else {
+      const bundled = await deps.loadDefaultTemplate('FILLED_DOCX');
+      templateBuffer = bundled.buffer;
+      placeholders = deps.extractPlaceholders(templateBuffer);
+    }
+
+    const finalVariables: Record<string, string> = {};
+    let usage: TokenUsage = { promptTokens: 0, completionTokens: 0, estimatedCostIdr: 0 };
+
+    if (placeholders.length > 0) {
+      const todayId = new Date().toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      });
+
+      const userPrompt = [
+        'MODE: FILLED_DOCX',
+        `Tanggal hari ini: ${todayId}`,
+        `Tujuan kerja sama pengguna: ${params.goalPrompt}`,
+        `Profil Pengirim: ${JSON.stringify({
+          business_name: params.workspace.business_name,
+          business_type: params.workspace.business_type,
+          owner_name: params.workspace.owner_name,
+          contact_info: params.workspace.contact_info,
+        })}`,
+        `Profil Mitra Target: ${JSON.stringify({
+          company_name: params.lead.company_name,
+          category: params.lead.category,
+          city: params.lead.city,
+          address: params.lead.address,
+          qualification_score: params.lead.qualification_score,
+        })}`,
+        `Ringkasan Audit: ${params.audit.executive_summary}`,
+        `Sudut Penawaran: ${params.audit.recommended_angle}`,
+        `Daftar placeholder yang WAJIB diisi semuanya (gunakan nama key persis sama): ${JSON.stringify(placeholders)}`,
+        'Kembalikan JSON dengan format { "variables": { "<key>": "<nilai non-kosong>" } }.',
+      ].join('\n');
+
+      const llmRes = await deps.generateJson({
+        workspace: params.workspace,
+        tier: 'REASONING',
+        systemPrompt: DOCUMENT_AGENT_SYSTEM_PROMPT,
+        userPrompt,
+        schema: FilledDocxVariablesSchema,
+        config: params.llmConfig,
+      });
+
+      usage = {
+        promptTokens: llmRes.promptTokens,
+        completionTokens: llmRes.completionTokens,
+        estimatedCostIdr: llmRes.estimatedCostIdr,
+      };
+
+      for (const key of placeholders) {
+        const llmVal = llmRes.data.variables[key]?.trim();
+        finalVariables[key] =
+          llmVal && !/\{\{.*\}\}/.test(llmVal)
+            ? llmVal
+            : buildFallbackVariableValue(key, params.workspace, params.lead, params.audit);
+      }
+    }
+
+    const filledBuffer = deps.renderDocx(templateBuffer, finalVariables);
+    const storagePath = `${params.workspace.id}/${proposalId}.docx`;
+    const fileUrl = await deps.store.uploadGeneratedDocument({
+      storagePath,
+      buffer: filledBuffer,
+      contentType: DOCX_MIME_TYPE,
+    });
+
+    const proposal = await deps.store.insertProposal({
+      id: proposalId,
+      workspace_id: params.workspace.id,
+      lead_id: params.lead.id,
+      doc_mode: 'FILLED_DOCX',
+      template_variables_json: finalVariables,
+      structured_content_json: null,
+      file_url: fileUrl,
+      file_mime_type: DOCX_MIME_TYPE,
+    });
+
+    emit(makeDocReadyEvent({ lead: params.lead, proposal, docMode: 'FILLED_DOCX' }));
+
+    return { proposal, usage };
+  }
+
+  // MODE 3: AI_PDF (Generate Proposal PDF bermerek bisnis dari nol)
+  const priceRanges = DEFAULT_AI_PROPOSAL_PRICE_RANGES;
+  const userPrompt = [
+    'MODE: AI_PDF',
+    `Tujuan kerja sama pengguna: ${params.goalPrompt}`,
+    `Profil Pengirim: ${JSON.stringify({
+      business_name: params.workspace.business_name,
+      business_type: params.workspace.business_type,
+      owner_name: params.workspace.owner_name,
+      contact_info: params.workspace.contact_info,
+    })}`,
+    `Profil Mitra Target: ${JSON.stringify({
+      company_name: params.lead.company_name,
+      category: params.lead.category,
+      city: params.lead.city,
+      address: params.lead.address,
+      qualification_score: params.lead.qualification_score,
+    })}`,
+    `Ringkasan Audit: ${params.audit.executive_summary}`,
+    `Sudut Penawaran: ${params.audit.recommended_angle}`,
+    `Bukti Kriteria: ${JSON.stringify(params.audit.criteria_scores)}`,
+    `Rentang harga paket default (gunakan kecuali pengguna menyebut anggaran lain): Basic Rp ${priceRanges.Basic.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Basic.maxIdr.toLocaleString('id-ID')}, Pro Rp ${priceRanges.Pro.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Pro.maxIdr.toLocaleString('id-ID')}, Enterprise Rp ${priceRanges.Enterprise.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Enterprise.maxIdr.toLocaleString('id-ID')}.`,
+    'Susun 3 paket tepat berurutan (Basic, Pro, Enterprise) masing-masing minimal 2 deliverables, identified_gaps (2-4 poin), proposed_solutions (2-4 poin), dan pilih 1 recommended_tier.',
+  ].join('\n');
+
+  const llmRes = await deps.generateJson({
+    workspace: params.workspace,
+    tier: 'REASONING',
+    systemPrompt: DOCUMENT_AGENT_SYSTEM_PROMPT,
+    userPrompt,
+    schema: AiProposalContentSchema,
+    config: params.llmConfig,
+  });
+
+  const content: AiProposalContent = llmRes.data;
+  const pdfBuffer = await deps.renderPdf({
+    sender: {
+      businessName: params.workspace.business_name,
+      businessType: params.workspace.business_type,
+      ownerName: params.workspace.owner_name,
+      contactInfo: params.workspace.contact_info,
+    },
+    partner: {
+      companyName: params.lead.company_name,
+      category: params.lead.category,
+      city: params.lead.city,
+      address: params.lead.address,
+      qualificationScore: params.lead.qualification_score,
+    },
+    content,
+  });
+
+  const storagePath = `${params.workspace.id}/${proposalId}.pdf`;
+  const fileUrl = await deps.store.uploadGeneratedDocument({
+    storagePath,
+    buffer: pdfBuffer,
+    contentType: PDF_MIME_TYPE,
+  });
+
+  const proposal = await deps.store.insertProposal({
+    id: proposalId,
+    workspace_id: params.workspace.id,
+    lead_id: params.lead.id,
+    doc_mode: 'AI_PDF',
+    template_variables_json: null,
+    structured_content_json: content as unknown as Record<string, unknown>,
+    file_url: fileUrl,
+    file_mime_type: PDF_MIME_TYPE,
+  });
+
+  emit(makeDocReadyEvent({ lead: params.lead, proposal, docMode: 'AI_PDF' }));
+
+  return {
+    proposal,
+    usage: {
+      promptTokens: llmRes.promptTokens,
+      completionTokens: llmRes.completionTokens,
+      estimatedCostIdr: llmRes.estimatedCostIdr,
+    },
+  };
+}

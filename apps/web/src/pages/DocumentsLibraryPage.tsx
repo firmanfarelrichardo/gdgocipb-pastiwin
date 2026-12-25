@@ -1,11 +1,17 @@
+import { ProposalListItemSchema, type DocMode, type ProposalListItem } from '@temuinrekan/shared';
 import { Download, Eye, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
+import { z } from 'zod';
 import { FeatureIcon, type FeatureIconName } from '@/components/brand';
 import { DocModeBadge } from '@/components/domain/StatusBadge';
+import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
+import { EmptyState } from '@/components/EmptyState';
+import { ErrorAlert } from '@/components/ErrorAlert';
+import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { Button } from '@/components/ui/button';
-import { useDemoData, type DemoProposal, type DocMode } from '@/mocks/demoStore';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { apiFetch, buildWorkspaceUrl, isApiClientError } from '@/lib/api';
 
 const MODE_ICON: Record<DocMode, FeatureIconName> = {
   UPLOADED_PDF: 'doc-uploaded-pdf',
@@ -20,24 +26,50 @@ const dateFmt = new Intl.DateTimeFormat('id-ID', {
   minute: '2-digit',
 });
 
-function downloadSummaryFile(doc: DemoProposal) {
-  const payload = JSON.stringify(doc, null, 2);
-  const blob = new Blob([payload], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${doc.id}-preview.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  toast.success(`Berkas ${doc.file_name} diunduh.`);
-}
+const ProposalsListResponseSchema = z.array(ProposalListItemSchema);
 
 export function DocumentsLibraryPage() {
-  const { proposals } = useDemoData();
+  const { workspaceId } = useWorkspace();
+  const [proposals, setProposals] = useState<ProposalListItem[]>([]);
   const [modeFilter, setModeFilter] = useState<'ALL' | DocMode>('ALL');
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
 
-  const filtered =
-    modeFilter === 'ALL' ? proposals : proposals.filter((doc) => doc.doc_mode === modeFilter);
+  const loadProposals = useCallback(async () => {
+    if (!workspaceId) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const query = modeFilter === 'ALL' ? '' : `?docMode=${encodeURIComponent(modeFilter)}`;
+      const data = await apiFetch(`/api/proposals${query}`, {
+        workspaceId,
+        schema: ProposalsListResponseSchema,
+      });
+      setProposals(data);
+    } catch (err) {
+      if (isApiClientError(err)) {
+        setError({ message: err.message, code: err.code });
+      } else {
+        setError({ message: 'Gagal memuat daftar dokumen kerja sama.' });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [modeFilter, workspaceId]);
+
+  useEffect(() => {
+    void loadProposals();
+  }, [loadProposals]);
+
+  if (!workspaceId) {
+    return (
+      <WorkspaceGateCard
+        title="Documents Library"
+        subtitle="Masuk 1 klik untuk melihat seluruh dokumen kerja sama B2B (PDF unggahan, template .docx terisi otomatis, dan proposal PDF hasil AI)."
+        iconName="agent-document"
+      />
+    );
+  }
 
   return (
     <div className="min-w-0 space-y-6">
@@ -48,7 +80,7 @@ export function DocumentsLibraryPage() {
             Documents Library
           </h1>
         </div>
-        <Button asChild size="sm" className="rounded-full px-4">
+        <Button asChild size="sm" className="min-h-[40px] rounded-full px-4 sm:min-h-[36px]">
           <Link to="/command-center">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Buat Dokumen</span>
@@ -56,7 +88,7 @@ export function DocumentsLibraryPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter mode dokumen">
         {(
           [
             { id: 'ALL', label: 'Semua Mode' },
@@ -68,8 +100,9 @@ export function DocumentsLibraryPage() {
           <button
             key={item.id}
             type="button"
+            aria-pressed={modeFilter === item.id}
             onClick={() => setModeFilter(item.id)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`min-h-[40px] cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition-colors sm:min-h-[34px] ${
               modeFilter === item.id
                 ? 'bg-rail text-white'
                 : 'bg-panel-muted text-ink-secondary hover:bg-pastel-sage hover:text-rail'
@@ -80,58 +113,118 @@ export function DocumentsLibraryPage() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((doc) => (
-          <article
-            key={doc.id}
-            className="flex min-w-0 flex-col justify-between gap-4 rounded-[22px] border border-[rgba(55,53,47,0.08)] bg-white p-5 shadow-surface-1 transition-all hover:border-primary/30 hover:shadow-surface-2"
-          >
-            <div className="space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <FeatureIcon name={MODE_ICON[doc.doc_mode]} framed size={24} frameTone="sage" />
-                <DocModeBadge mode={doc.doc_mode} />
-              </div>
+      {error ? (
+        <ErrorAlert
+          title="Gagal memuat Documents Library"
+          message={error.message}
+          code={error.code}
+          onRetry={() => void loadProposals()}
+        />
+      ) : null}
 
-              <div className="space-y-1">
-                <h2 className="truncate text-base font-semibold text-ink-primary">
-                  {doc.company_name}
-                </h2>
-                <p className="truncate font-mono text-xs text-ink-muted" title={doc.file_name}>
-                  {doc.file_name}
-                </p>
-              </div>
+      {isLoading ? (
+        <LoadingSkeleton label="Memuat dokumen kerja sama..." variant="cards" count={3} />
+      ) : proposals.length === 0 ? (
+        <EmptyState
+          showIllustration
+          title={
+            modeFilter === 'ALL'
+              ? 'Belum Ada Dokumen Kerja Sama'
+              : 'Belum Ada Dokumen untuk Mode Ini'
+          }
+          description={
+            modeFilter === 'ALL'
+              ? 'Jalankan agen dari Command Center agar mitra yang lolos kualifikasi otomatis dibuatkan dokumen kerja sama.'
+              : 'Ubah filter ke Semua Mode atau buat dokumen baru melalui Command Center.'
+          }
+          primaryAction={{ label: 'Buka Command Center', to: '/command-center' }}
+          secondaryAction={
+            modeFilter !== 'ALL'
+              ? { label: 'Tampilkan Semua', onClick: () => setModeFilter('ALL') }
+              : undefined
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {proposals.map((doc) => {
+            const downloadUrl = buildWorkspaceUrl(`/api/proposals/${doc.id}/file`, workspaceId);
+            const companyName = doc.lead?.company_name ?? 'Mitra B2B';
+            const variableCount = doc.template_variables_json
+              ? Object.keys(doc.template_variables_json).length
+              : 0;
+            const recommendedTier =
+              doc.structured_content_json &&
+              typeof doc.structured_content_json.recommended_tier === 'string'
+                ? doc.structured_content_json.recommended_tier
+                : null;
 
-              <p className="font-mono text-[11px] text-ink-muted">
-                {dateFmt.format(new Date(doc.created_at))}
-                {doc.template_variables
-                  ? ` · ${Object.keys(doc.template_variables).length} variabel terisi`
-                  : doc.ai_content
-                    ? ` · Rekomendasi ${doc.ai_content.recommended_tier}`
-                    : ' · Tier 0'}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1">
-              <Button asChild size="sm" className="flex-1 rounded-full">
-                <Link to={`/documents/${doc.id}`}>
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Pratinjau</span>
-                </Link>
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="rounded-full"
-                aria-label={`Unduh ${doc.file_name}`}
-                onClick={() => downloadSummaryFile(doc)}
+            return (
+              <article
+                key={doc.id}
+                className="flex min-w-0 flex-col justify-between gap-4 rounded-[22px] border border-[rgba(55,53,47,0.08)] bg-white p-5 shadow-surface-1 transition-all hover:border-primary/30 hover:shadow-surface-2"
               >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <FeatureIcon
+                      name={MODE_ICON[doc.doc_mode]}
+                      framed
+                      size={24}
+                      frameTone="sage"
+                    />
+                    <DocModeBadge mode={doc.doc_mode} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <h2 className="truncate text-base font-semibold text-ink-primary">
+                      {companyName}
+                    </h2>
+                    <p
+                      className="truncate font-mono text-xs text-ink-muted"
+                      title={doc.file_name}
+                    >
+                      {doc.file_name}
+                    </p>
+                  </div>
+
+                  <p className="font-mono text-[11px] text-ink-muted">
+                    {dateFmt.format(new Date(doc.created_at))}
+                    {doc.doc_mode === 'FILLED_DOCX'
+                      ? ` | ${variableCount} variabel terisi`
+                      : doc.doc_mode === 'AI_PDF' && recommendedTier
+                        ? ` | Rekomendasi ${recommendedTier}`
+                        : ' | Tier 0'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Button asChild size="sm" className="min-h-[40px] flex-1 rounded-full sm:min-h-[36px]">
+                    <Link to={`/documents/${doc.id}`}>
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Pratinjau</span>
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-[40px] min-w-[40px] rounded-full sm:min-h-[36px] sm:min-w-[36px]"
+                  >
+                    <a
+                      href={downloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Unduh ${doc.file_name}`}
+                      title={`Unduh ${doc.file_name}`}
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

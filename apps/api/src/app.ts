@@ -5,7 +5,10 @@ import helmet from 'helmet';
 import { ZodError } from 'zod';
 import { AppError } from './lib/errors.js';
 import { createAgentsRouter } from './routes/agents.js';
+import { createDocumentsRouter } from './routes/documents.js';
 import { createLeadsRouter } from './routes/leads.js';
+import { createOutreachRouter } from './routes/outreach.js';
+import { createProposalsRouter } from './routes/proposals.js';
 import { createWorkspaceRouter } from './routes/workspace.js';
 
 export interface CreateAppOptions {
@@ -56,8 +59,11 @@ export function createApp(options: CreateAppOptions): Express {
 
   if (!options.disableDefaultRoutes) {
     app.use('/api/workspace', createWorkspaceRouter());
+    app.use('/api/documents', createDocumentsRouter());
     app.use('/api/agents', createAgentsRouter());
     app.use('/api/leads', createLeadsRouter());
+    app.use('/api/proposals', createProposalsRouter());
+    app.use('/api/outreach', createOutreachRouter());
   }
 
   app.use((_req: Request, _res: Response, next: NextFunction) => {

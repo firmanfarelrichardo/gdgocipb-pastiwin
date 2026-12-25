@@ -36,7 +36,6 @@ import {
 } from '@/components/ui/dialog';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { cn } from '@/lib/utils';
-import { useDemoData } from '@/mocks/demoStore';
 
 const SIDEBAR_COLLAPSE_STORAGE_KEY = 'temuinrekan.sidebar.collapsed';
 
@@ -356,12 +355,11 @@ export function AppLayout({ children }: AppLayoutProps) {
     resetDemo,
     logout,
   } = useWorkspace();
-  const { pendingCount: demoPendingCount, resetDemoStore } = useDemoData();
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readStoredCollapseState);
 
-  const effectivePendingCount = demoPendingCount > 0 ? demoPendingCount : pendingApprovalCount;
+  const effectivePendingCount = pendingApprovalCount;
   const isMoreRouteActive = MOBILE_MORE_ITEMS.some((item) => isItemActive(location.pathname, item));
 
   useEffect(() => {
@@ -404,7 +402,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   const pageMeta = getPageMeta(location.pathname);
 
   const handleConfirmReset = async () => {
-    resetDemoStore();
     await resetDemo();
     setResetDialogOpen(false);
   };

@@ -91,6 +91,25 @@ export const DEFAULT_SCORE_THRESHOLD = 65;
 export const MIN_SCORE_THRESHOLD = 50;
 export const MAX_SCORE_THRESHOLD = 90;
 export const MAX_PIPELINE_CONCURRENCY = 3;
+export const MAX_UPLOAD_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_OUTREACH_REVISIONS = 2;
+
+export const DEFAULT_DOCX_TEMPLATE_FILE = 'template_kerjasama_apotek.docx' as const;
+export const DEFAULT_PDF_TEMPLATE_FILE = 'profil_apotek_contoh.pdf' as const;
+
+export const DEFAULT_DOCX_PLACEHOLDERS = [
+  'nama_mitra',
+  'alamat_mitra',
+  'alasan_kecocokan',
+  'tanggal',
+  'nama_pengirim',
+] as const;
+
+export const DEFAULT_AI_PROPOSAL_PRICE_RANGES = {
+  Basic: { minIdr: 1_500_000, maxIdr: 3_500_000 },
+  Pro: { minIdr: 4_000_000, maxIdr: 8_500_000 },
+  Enterprise: { minIdr: 10_000_000, maxIdr: 25_000_000 },
+} as const;
 
 export interface DemoPreset {
   id: 'preset-apotek-pbf' | 'preset-kafe-kopi' | 'preset-dev-umkm';

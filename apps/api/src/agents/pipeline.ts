@@ -24,7 +24,9 @@ import {
 } from '../lib/placesClient.js';
 import type { WorkspaceRecord } from '../middleware/workspace.js';
 import { runAuditorAgent, type AuditorDeps } from './auditorAgent.js';
+import { runDocumentAgent } from './documentAgent.js';
 import { runOrchestrator, type OrchestratorDeps } from './orchestrator.js';
+import { runOutreachAgent } from './outreachAgent.js';
 import { assertHardLockCompliance } from './toolRegistry.js';
 
 export interface LeadRecord {
@@ -682,8 +684,12 @@ export async function runAgentPipeline(
   const runOrchestratorFn = deps.runOrchestratorFn ?? runOrchestrator;
   const searchDirectoryFn = deps.searchDirectoryFn ?? searchBusinessDirectory;
   const runAuditorFn = deps.runAuditorFn ?? runAuditorAgent;
-  const runDocAgent = deps.runDocumentAgentFn ?? createFallbackDocumentAgent(store);
-  const runOutreachAgent = deps.runOutreachAgentFn ?? createFallbackOutreachAgent(store);
+  const runDocAgent =
+    deps.runDocumentAgentFn ??
+    (deps.store ? createFallbackDocumentAgent(store) : runDocumentAgent);
+  const runOutreachAgentFn =
+    deps.runOutreachAgentFn ??
+    (deps.store ? createFallbackOutreachAgent(store) : runOutreachAgent);
   const now = deps.now ?? (() => Date.now());
 
   const startedAt = now();
@@ -863,7 +869,7 @@ export async function runAgentPipeline(
           runAuditor: runAuditorFn,
           auditorDeps: deps.auditorDeps,
           runDocAgent,
-          runOutreachAgent,
+          runOutreachAgent: runOutreachAgentFn,
           emit,
         }),
     );
@@ -1001,8 +1007,12 @@ export async function runCustomLeadPipeline(
   const store = deps.store ?? createSupabasePipelineStore();
   const runOrchestratorFn = deps.runOrchestratorFn ?? runOrchestrator;
   const runAuditorFn = deps.runAuditorFn ?? runAuditorAgent;
-  const runDocAgent = deps.runDocumentAgentFn ?? createFallbackDocumentAgent(store);
-  const runOutreachAgent = deps.runOutreachAgentFn ?? createFallbackOutreachAgent(store);
+  const runDocAgent =
+    deps.runDocumentAgentFn ??
+    (deps.store ? createFallbackDocumentAgent(store) : runDocumentAgent);
+  const runOutreachAgentFn =
+    deps.runOutreachAgentFn ??
+    (deps.store ? createFallbackOutreachAgent(store) : runOutreachAgent);
   const now = deps.now ?? (() => Date.now());
 
   const startedAt = now();
@@ -1140,7 +1150,7 @@ export async function runCustomLeadPipeline(
       runAuditor: runAuditorFn,
       auditorDeps: deps.auditorDeps,
       runDocAgent,
-      runOutreachAgent,
+      runOutreachAgent: runOutreachAgentFn,
       emit,
     });
 
