@@ -477,6 +477,132 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       status: 'DISQUALIFIED',
       is_custom: false,
     },
+    {
+      workspace_id: workspaceId,
+      last_run_id: sampleRunId,
+      place_id: 'sim_alkes_lampung_05',
+      company_name: 'PT Nusantara Alkes Lampung',
+      category: 'Distributor Alat Kesehatan',
+      city: 'Bandar Lampung',
+      address: 'Jl. ZA Pagar Alam No. 112, Kedaton, Bandar Lampung',
+      contact_info_json: {
+        phone: '0813-7911-2244',
+        whatsapp_number: '0813-7911-2244',
+        email: 'partnership@nusantaraalkes.co.id',
+        pic_name: 'Bapak Hendra Wijaya',
+        website: 'https://nusantaraalkes.co.id',
+      },
+      raw_place_data_json: {
+        businessStatus: 'OPERATIONAL',
+        rating: 4.8,
+        userRatingCount: 39,
+      },
+      data_source: 'SIMULATED_FALLBACK',
+      qualification_score: 86,
+      rubric_evaluation_json: {
+        passed_hard_filters: true,
+        failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 30,
+            evidence:
+              'Distributor resmi alat kesehatan habis pakai dan vitamin dengan izin distribusi aktif.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 23,
+            evidence: 'Rating 4.8 dari 39 ulasan klinik dan apotek di Lampung.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 20,
+            evidence: 'Tersedia nomor WhatsApp PIC, email resmi, dan website perusahaan.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 13,
+            evidence: 'Berlokasi di Kedaton, Bandar Lampung.',
+          },
+        ],
+        executive_summary:
+          'Distributor alat kesehatan bereputasi tinggi dengan kontak WA dan email resmi siap diajak kerja sama suplai apotek.',
+        recommended_angle:
+          'Ajukan kerja sama pengadaan alat kesehatan habis pakai dan suplemen rutin bulanan dengan termin 14-30 hari.',
+      },
+      status: 'SHORTLISTED',
+      is_custom: false,
+    },
+    {
+      workspace_id: workspaceId,
+      last_run_id: sampleRunId,
+      place_id: 'sim_pbf_metro_06',
+      company_name: 'CV Bintang Farma Distribusi',
+      category: 'Pedagang Besar Farmasi',
+      city: 'Metro',
+      address: 'Jl. Jenderal Sudirman No. 45, Kota Metro, Lampung',
+      contact_info_json: {
+        phone: '0725-41980',
+        office_phone: '0725-41980',
+      },
+      raw_place_data_json: {
+        businessStatus: 'OPERATIONAL',
+        rating: 4.5,
+        userRatingCount: 22,
+      },
+      data_source: 'SIMULATED_FALLBACK',
+      qualification_score: 81,
+      rubric_evaluation_json: {
+        passed_hard_filters: true,
+        failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 31,
+            evidence: 'Pedagang Besar Farmasi aktif yang melayani apotek di wilayah Lampung dan Metro.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 20,
+            evidence: 'Rating 4.5 dari 22 ulasan mitra farmasi.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 17,
+            evidence: 'Tersedia telepon kabel kantor 0725-41980 (perlu verifikasi nomor WA/email).',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 13,
+            evidence: 'Berlokasi di Kota Metro, Provinsi Lampung.',
+          },
+        ],
+        executive_summary:
+          'Distributor PBF regional Lampung yang aktif dengan jaringan pengiriman antarkota.',
+        recommended_angle:
+          'Tawarkan kerja sama suplai obat generik reguler untuk cabang apotek di Bandar Lampung.',
+      },
+      status: 'SHORTLISTED',
+      is_custom: false,
+    },
   ];
 
   let leadUpsert = await supabase

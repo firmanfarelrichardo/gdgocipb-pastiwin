@@ -105,6 +105,9 @@ export const PartnerAuditSchema = z.object({
   criteria_scores: z.array(CriterionScoreSchema),
   executive_summary: z.string().min(20),
   recommended_angle: z.string().min(15),
+  identified_problems: z.array(z.string().min(5)).max(4).optional(),
+  our_solutions: z.array(z.string().min(5)).max(4).optional(),
+  collaboration_value: z.string().min(10).optional(),
 });
 export type PartnerAudit = z.infer<typeof PartnerAuditSchema>;
 

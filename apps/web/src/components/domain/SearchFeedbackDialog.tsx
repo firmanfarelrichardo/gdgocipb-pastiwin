@@ -31,12 +31,14 @@ function getRatingLabel(rating: number): string {
 export interface SearchFeedbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  leadId?: string | null;
   companyName: string;
 }
 
 export function SearchFeedbackDialog({
   open,
   onOpenChange,
+  leadId,
   companyName,
 }: SearchFeedbackDialogProps) {
   const { workspaceId, workspace, refreshWorkspace } = useWorkspace();
@@ -63,11 +65,26 @@ export function SearchFeedbackDialog({
     try {
       const existing: SearchFeedbackMemory[] =
         workspace?.business_context_json?.search_feedback_memories ?? [];
+      const normalizedCompany = companyName.trim().toLowerCase();
+      const alreadyRated = existing.some(
+        (item) =>
+          (leadId && item.lead_id && item.lead_id === leadId) ||
+          item.company_name.trim().toLowerCase() === normalizedCompany,
+      );
+      if (alreadyRated) {
+        toast.info(
+          'Mitra ini sudah diberi feedback. Hapus catatan sebelumnya di Settings jika ingin menilai ulang.',
+        );
+        onOpenChange(false);
+        return;
+      }
+
       const newEntry: SearchFeedbackMemory = {
         id:
           typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
             ? crypto.randomUUID()
             : `fb-${Date.now()}`,
+        lead_id: leadId ?? null,
         company_name: companyName.trim() || 'Kandidat Mitra',
         rating,
         note: trimmed,

@@ -160,11 +160,8 @@ export function SettingsPage() {
   const [companyLogoDataUrl, setCompanyLogoDataUrl] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Tab 4: Memori Feedback Pengguna (1-10 bintang + catatan pencarian)
+  // Tab 4: Memori Feedback Pengguna (1-10 bintang + catatan pencarian dari Central CRM)
   const [feedbackMemories, setFeedbackMemories] = useState<SearchFeedbackMemory[]>([]);
-  const [fbCompany, setFbCompany] = useState('');
-  const [fbRating, setFbRating] = useState<number>(8);
-  const [fbNote, setFbNote] = useState('');
   const [isSavingFeedback, setIsSavingFeedback] = useState(false);
 
   // Tab 2: Persona & Memori Chat AI
@@ -345,45 +342,13 @@ export function SettingsPage() {
     }
   };
 
-  const handleAddFeedbackMemory = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const company = fbCompany.trim();
-    const note = fbNote.trim();
-    if (!company) {
-      toast.error('Isi nama perusahaan atau tipe bisnis yang dinilai.');
-      return;
-    }
-    if (note.length < 3) {
-      toast.error('Tulis catatan feedback minimal 3 karakter.');
-      return;
-    }
-    const entry: SearchFeedbackMemory = {
-      id:
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `fb-${Date.now()}`,
-      company_name: company,
-      rating: fbRating,
-      note,
-      created_at: new Date().toISOString(),
-    };
-    const nextList = [entry, ...feedbackMemories].slice(0, 50);
-    await persistFeedbackMemories(
-      nextList,
-      'Feedback ditambahkan ke Memori AI untuk pencarian berikutnya.',
-    );
-    setFbCompany('');
-    setFbRating(8);
-    setFbNote('');
-  };
-
   const handleDeleteFeedbackMemory = async (id: string) => {
     const nextList = feedbackMemories.filter((item) => item.id !== id);
     await persistFeedbackMemories(nextList, 'Catatan feedback dihapus dari memori AI.');
   };
 
   const personaPagination = usePagination(personaExamples, 5);
-  const feedbackPagination = usePagination(feedbackMemories, 5);
+  const feedbackPagination = usePagination(feedbackMemories, 6);
 
   const handleSystemProviderChange = (nextProvider: SystemProvider) => {
     const catalog = BYOK_PROVIDER_CATALOG[nextProvider];
@@ -1285,156 +1250,56 @@ export function SettingsPage() {
           {/* TAB 4: MEMORI FEEDBACK PENGGUNA */}
           <TabsContent value="feedback">
             <h2 className="sr-only">Memori Feedback Pengguna untuk AI</h2>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <Card className="min-w-0 lg:col-span-5">
-                <CardHeader>
-                  <CardTitle>Tambah Catatan Feedback AI</CardTitle>
-                  <CardDescription>
-                    Beri nilai 1-10 bintang dan catatan teks agar AI tahu bisnis seperti apa yang cocok atau harus dihindari pada pencarian berikutnya.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={(e) => void handleAddFeedbackMemory(e)} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="fb-company">Nama Bisnis / Kategori Target</Label>
-                      <Input
-                        id="fb-company"
-                        placeholder="Contoh: Apotek Eceran Maju Jaya atau Pabrik PBF Resmi"
-                        value={fbCompany}
-                        onChange={(e) => setFbCompany(e.target.value)}
-                        disabled={isSavingFeedback}
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label>Nilai Kecocokan (1-10 Bintang)</Label>
-                        <span className="font-mono text-xs font-semibold text-primary">
-                          {fbRating}/10
-                        </span>
-                      </div>
-                      <div
-                        className="grid grid-cols-5 gap-1.5"
-                        role="radiogroup"
-                        aria-label="Nilai bintang 1 sampai 10"
-                      >
-                        {Array.from({ length: 10 }, (_, idx) => idx + 1).map((val) => {
-                          const filled = val <= fbRating;
-                          const selected = val === fbRating;
-                          return (
-                            <button
-                              key={val}
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              disabled={isSavingFeedback}
-                              onClick={() => setFbRating(val)}
-                              className={`flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-xl border font-mono text-xs font-medium transition-colors ${
-                                selected
-                                  ? 'border-primary bg-pastel-sage/75 text-rail'
-                                  : filled
-                                    ? 'border-amber-200 bg-amber-50/70 text-ink-primary'
-                                    : 'border-[rgba(55,53,47,0.1)] bg-white text-ink-muted hover:bg-panel-muted'
-                              }`}
-                            >
-                              <Star
-                                className={`h-3 w-3 ${
-                                  filled ? 'fill-amber-400 text-amber-500' : 'text-ink-muted/50'
-                                }`}
-                                aria-hidden="true"
-                              />
-                              <span>{val}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="fb-note">Catatan untuk AI</Label>
-                      <Textarea
-                        id="fb-note"
-                        rows={3}
-                        placeholder="Contoh: Jangan rekomendasikan apotek eceran kecil; prioritaskan distributor resmi yang punya stok obat lengkap."
-                        value={fbNote}
-                        onChange={(e) => setFbNote(e.target.value)}
-                        disabled={isSavingFeedback}
-                        required
-                      />
-                    </div>
-
-                    <div className="flex justify-end pt-1">
-                      <Button type="submit" disabled={isSavingFeedback}>
-                        {isSavingFeedback ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                            <span>Menyimpan...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                            <span>Simpan ke Memori AI</span>
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
-
-              <Card className="min-w-0 border-[rgba(55,53,47,0.06)] bg-panel-muted shadow-none lg:col-span-7">
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">Daftar Memori Feedback Tersimpan</CardTitle>
-                    <Badge variant="pastelSage" className="font-mono text-[11px]">
+            <Card className="min-w-0 bg-white">
+              <CardHeader className="border-b border-[rgba(55,53,47,0.08)]">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <CardTitle>Memori Feedback Pengguna</CardTitle>
+                    <CardDescription>
+                      Catatan penilaian dari Central CRM yang otomatis dipelajari AI pada pencarian berikutnya. Hapus catatan jika sudah tidak relevan.
+                    </CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="plain" className="font-mono text-[11px]">
                       {feedbackMemories.length} catatan
                     </Badge>
+                    <Button asChild variant="secondary" size="sm" className="rounded-full">
+                      <Link to="/leads">Buka Central CRM</Link>
+                    </Button>
                   </div>
-                  <CardDescription>
-                    Seluruh catatan di bawah otomatis disuntikkan ke Agen AI saat pencarian, penilaian, dan pembuatan dokumen. Hapus catatan yang sudah tidak relevan.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {feedbackMemories.length === 0 ? (
-                    <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-5 text-xs leading-relaxed text-ink-secondary">
-                      Belum ada feedback pencarian tersimpan. Anda bisa memberi nilai 1-10 bintang dan catatan langsung dari halaman{' '}
-                      <Link to="/leads" className="font-semibold text-primary underline">
-                        Central CRM
-                      </Link>{' '}
-                      atau menambahkan manual lewat formulir di sebelah kiri.
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
+                </div>
+              </CardHeader>
+
+              <CardContent className="p-0">
+                {feedbackMemories.length === 0 ? (
+                  <div className="px-6 py-12 text-center text-sm text-ink-muted">
+                    Belum ada catatan feedback tersimpan. Beri penilaian 1-10 bintang dan catatan langsung pada daftar mitra di{' '}
+                    <Link to="/leads" className="font-medium text-primary hover:underline">
+                      Central CRM
+                    </Link>
+                    .
+                  </div>
+                ) : (
+                  <div>
+                    <ul className="divide-y divide-[rgba(55,53,47,0.08)]">
                       {feedbackPagination.paginatedItems.map((item) => (
-                        <div
+                        <li
                           key={item.id}
-                          className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-4 text-xs"
+                          className="flex items-start justify-between gap-4 px-6 py-4 transition-colors hover:bg-panel-muted/35"
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <p className="truncate text-sm font-semibold text-ink-primary">
-                                  {item.company_name}
-                                </p>
-                                <Badge
-                                  variant={
-                                    item.rating >= 7
-                                      ? 'pastelSage'
-                                      : item.rating >= 4
-                                        ? 'pastelButter'
-                                        : 'danger'
-                                  }
-                                  className="font-mono text-[11px]"
-                                >
-                                  <Star
-                                    className="h-3 w-3 fill-amber-400 text-amber-500"
-                                    aria-hidden="true"
-                                  />
-                                  <span>{item.rating}/10</span>
-                                </Badge>
-                              </div>
-                              <p className="font-mono text-[11px] text-ink-muted">
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span className="text-sm font-semibold text-ink-primary">
+                                {item.company_name}
+                              </span>
+                              <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-ink-secondary">
+                                <Star
+                                  className="h-3.5 w-3.5 fill-amber-400 text-amber-500"
+                                  aria-hidden="true"
+                                />
+                                <span>{item.rating}/10</span>
+                              </span>
+                              <span className="font-mono text-[11px] text-ink-muted">
                                 {new Intl.DateTimeFormat('id-ID', {
                                   day: '2-digit',
                                   month: 'short',
@@ -1442,36 +1307,41 @@ export function SettingsPage() {
                                   hour: '2-digit',
                                   minute: '2-digit',
                                 }).format(new Date(item.created_at))}
-                              </p>
+                              </span>
                             </div>
 
-                            <button
-                              type="button"
-                              aria-label={`Hapus feedback ${item.company_name}`}
-                              disabled={isSavingFeedback}
-                              onClick={() => void handleDeleteFeedbackMemory(item.id)}
-                              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-panel-muted hover:text-status-dangerText disabled:opacity-40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
+                            <p className="text-sm leading-relaxed text-ink-secondary">
+                              {item.note}
+                            </p>
                           </div>
 
-                          <p className="rounded-xl bg-panel-muted p-3 text-xs leading-relaxed text-ink-primary">
-                            {item.note}
-                          </p>
-                        </div>
+                          <button
+                            type="button"
+                            aria-label={`Hapus feedback ${item.company_name}`}
+                            disabled={isSavingFeedback}
+                            onClick={() => void handleDeleteFeedbackMemory(item.id)}
+                            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-panel-muted hover:text-status-dangerText disabled:opacity-40"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </li>
                       ))}
+                    </ul>
 
-                      <PaginationBar
-                        currentPage={feedbackPagination.currentPage}
-                        totalPages={feedbackPagination.totalPages}
-                        onPageChange={feedbackPagination.setCurrentPage}
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+                    {feedbackPagination.totalPages > 1 ? (
+                      <div className="border-t border-[rgba(55,53,47,0.08)] px-6 py-3">
+                        <PaginationBar
+                          currentPage={feedbackPagination.currentPage}
+                          totalPages={feedbackPagination.totalPages}
+                          onPageChange={feedbackPagination.setCurrentPage}
+                          className="pt-0"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* TAB 3: API KEY & BYOK */}

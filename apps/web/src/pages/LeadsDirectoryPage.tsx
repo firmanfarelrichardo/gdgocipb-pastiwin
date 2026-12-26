@@ -74,7 +74,7 @@ function getPlaceRating(lead: LeadListItem): { rating: number | null; count: num
 }
 
 export function LeadsDirectoryPage() {
-  const { workspaceId } = useWorkspace();
+  const { workspaceId, workspace } = useWorkspace();
   const [leads, setLeads] = useState<LeadListItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -84,8 +84,21 @@ export function LeadsDirectoryPage() {
   const [status, setStatus] = useState<'ALL' | LeadStatus>('ALL');
   const [source, setSource] = useState<'ALL' | DataSource>('ALL');
   const [scoreBand, setScoreBand] = useState<ScoreBand>('ALL');
-  const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    leadId: string;
+    companyName: string;
+  } | null>(null);
   const pagination = usePagination(leads, 8);
+  const feedbackMemories = workspace?.business_context_json?.search_feedback_memories ?? [];
+
+  const findExistingFeedback = (lead: LeadListItem) => {
+    const normalizedName = lead.company_name.trim().toLowerCase();
+    return feedbackMemories.find(
+      (item) =>
+        (item.lead_id && item.lead_id === lead.id) ||
+        item.company_name.trim().toLowerCase() === normalizedName,
+    );
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -390,16 +403,40 @@ export function LeadsDirectoryPage() {
                       </TableCell>
                       <TableCell className="whitespace-nowrap px-3 text-right">
                         <div className="inline-flex items-center justify-end gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setFeedbackTarget(lead.company_name)}
-                            className="h-8 rounded-full px-2.5 text-xs text-ink-secondary hover:text-primary"
-                          >
-                            <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Feedback</span>
-                          </Button>
+                          {(() => {
+                            const existingFb = findExistingFeedback(lead);
+                            if (existingFb) {
+                              return (
+                                <span
+                                  title="Sudah diberi feedback. Hapus di Settings jika ingin menilai ulang."
+                                  className="inline-flex h-8 items-center gap-1 rounded-full bg-panel-muted px-2.5 font-mono text-[11px] font-medium text-ink-muted"
+                                >
+                                  <Star
+                                    className="h-3 w-3 fill-amber-400 text-amber-500"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{existingFb.rating}/10</span>
+                                </span>
+                              );
+                            }
+                            return (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  setFeedbackTarget({
+                                    leadId: lead.id,
+                                    companyName: lead.company_name,
+                                  })
+                                }
+                                className="h-8 rounded-full px-2.5 text-xs text-ink-secondary hover:text-primary"
+                              >
+                                <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Feedback</span>
+                              </Button>
+                            );
+                          })()}
                           <Button asChild variant="ghost" size="sm" className="h-8 rounded-full px-3 text-xs">
                             <Link to={`/leads/${lead.id}`}>Audit</Link>
                           </Button>
@@ -425,7 +462,8 @@ export function LeadsDirectoryPage() {
         onOpenChange={(open) => {
           if (!open) setFeedbackTarget(null);
         }}
-        companyName={feedbackTarget ?? ''}
+        leadId={feedbackTarget?.leadId ?? null}
+        companyName={feedbackTarget?.companyName ?? ''}
       />
     </div>
   );

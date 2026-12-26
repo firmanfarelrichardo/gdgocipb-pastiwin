@@ -6,6 +6,7 @@ import {
   type PartnerAudit,
   type ValidDynamicRubric,
 } from '@temuinrekan/shared';
+import { buildBusinessContextBlock } from '../lib/businessContextPrompt.js';
 import {
   generateStructuredJson,
   type LlmRouterRuntimeConfig,
@@ -216,6 +217,9 @@ export function sanitizeAndScoreAudit(
       criteria_scores: finalCriteriaScores,
       executive_summary: rawAudit.executive_summary,
       recommended_angle: rawAudit.recommended_angle,
+      ...(rawAudit.identified_problems ? { identified_problems: rawAudit.identified_problems } : {}),
+      ...(rawAudit.our_solutions ? { our_solutions: rawAudit.our_solutions } : {}),
+      ...(rawAudit.collaboration_value ? { collaboration_value: rawAudit.collaboration_value } : {}),
     },
     totalScore,
   };
@@ -236,8 +240,10 @@ export function buildAuditorUserPrompt(input: {
           .join('\n')
       : '  (Tidak ada ulasan tertulis)';
 
+  const businessContextBlock = buildBusinessContextBlock(input.workspace);
+
   return [
-    `Bisnis Pengirim: ${input.workspace.business_name} (${input.workspace.business_type})`,
+    businessContextBlock,
     `Tujuan Kerja Sama: ${input.goalPrompt.trim()}`,
     '',
     'Data Kandidat Mitra (Sumber Aktual):',
@@ -259,7 +265,7 @@ export function buildAuditorUserPrompt(input: {
     'Dynamic Qualification Rubric (weighted_criteria):',
     JSON.stringify(input.rubric.weighted_criteria, null, 2),
     '',
-    'Keluarkan JSON dengan field: passed_hard_filters (boolean), failed_filter_reason (string|null), criteria_scores (array untuk SEMUA criterion_id di atas dengan max_weight tepat sama dan evidence kutipan nyata min 10 karakter), executive_summary (min 20 char), recommended_angle (min 15 char).',
+    'Keluarkan JSON dengan field: passed_hard_filters (boolean), failed_filter_reason (string|null), criteria_scores (array untuk SEMUA criterion_id di atas dengan max_weight tepat sama dan evidence kutipan nyata min 10 karakter), executive_summary (min 20 char), recommended_angle (min 15 char), identified_problems (array 2-3 masalah/kebutuhan operasional spesifik yang dimiliki kandidat mitra ini), our_solutions (array 2-3 solusi konkret dari KONTEKS PERUSAHAAN PENGIRIM yang menyelesaikan masalah mitra tersebut), dan collaboration_value (1 kalimat manfaat timbal balik mengapa kedua bisnis cocok bekerja sama).',
   ].join('\n');
 }
 

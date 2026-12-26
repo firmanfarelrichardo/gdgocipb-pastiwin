@@ -26,6 +26,7 @@ const optionalLogoDataUrl = z.preprocess(
 
 export const SearchFeedbackMemorySchema = z.object({
   id: z.string().min(1),
+  lead_id: z.string().nullable().optional(),
   company_name: z.string().trim().min(1).max(160),
   rating: z.number().int().min(1).max(10),
   note: z.string().trim().min(3).max(400),

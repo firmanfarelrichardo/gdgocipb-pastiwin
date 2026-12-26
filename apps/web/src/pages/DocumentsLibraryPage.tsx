@@ -20,7 +20,6 @@ import {
   Mail,
   MessageSquare,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -31,7 +30,6 @@ import {
   DocumentModePicker,
   type DocumentModeValue,
 } from '@/components/domain/DocumentModePicker';
-import { SearchFeedbackDialog } from '@/components/domain/SearchFeedbackDialog';
 import { DocModeBadge, LeadStatusBadge } from '@/components/domain/StatusBadge';
 import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
 import { EmptyState } from '@/components/EmptyState';
@@ -127,7 +125,6 @@ export function DocumentsLibraryPage() {
     message: string;
     code?: string;
   } | null>(null);
-  const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (tabParam === 'create' || tabParam === 'library') {
@@ -468,20 +465,9 @@ export function DocumentsLibraryPage() {
                             >
                               {lead.company_name}
                             </button>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setFeedbackTarget(lead.company_name)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:bg-white hover:text-primary"
-                                title="Beri feedback 1-10 bintang untuk AI"
-                              >
-                                <Star className="h-3 w-3" aria-hidden="true" />
-                                <span>Feedback</span>
-                              </button>
-                              <span className="font-mono text-xs font-semibold text-primary">
-                                {lead.qualification_score}/100
-                              </span>
-                            </div>
+                            <span className="font-mono text-xs font-semibold text-primary">
+                              {lead.qualification_score}/100
+                            </span>
                           </div>
 
                           <p className="text-xs text-ink-muted">
@@ -807,14 +793,6 @@ export function DocumentsLibraryPage() {
           )}
         </TabsContent>
       </Tabs>
-
-      <SearchFeedbackDialog
-        open={feedbackTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setFeedbackTarget(null);
-        }}
-        companyName={feedbackTarget ?? ''}
-      />
     </div>
   );
 }
