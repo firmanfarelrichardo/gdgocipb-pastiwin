@@ -6,6 +6,7 @@ import {
   ApproveOutreachResponseSchema,
   RejectOutreachResponseSchema,
   WORKSPACE_HEADER,
+  detectPhoneType,
   type ApprovalStatus,
   type OutreachQueueItem,
 } from '@temuinrekan/shared';
@@ -104,6 +105,33 @@ function createInMemoryOutreachDeps(
       };
       store.set(id, next);
       return structuredClone(next);
+    },
+    updateLeadContact: async (_wsId, leadId, patch) => {
+      let matched = false;
+      for (const item of store.values()) {
+        if (item.lead_id === leadId && item.lead) {
+          matched = true;
+          const officePhone =
+            patch.office_phone !== undefined
+              ? patch.office_phone
+              : item.lead.office_phone ?? item.lead.phone ?? null;
+          const whatsappNumber =
+            patch.whatsapp_number !== undefined
+              ? patch.whatsapp_number
+              : item.lead.whatsapp_number ?? null;
+          const email = patch.email !== undefined ? patch.email : item.lead.email ?? null;
+          const picName = patch.pic_name !== undefined ? patch.pic_name : item.lead.pic_name ?? null;
+          item.lead = {
+            ...item.lead,
+            office_phone: officePhone,
+            whatsapp_number: whatsappNumber,
+            email,
+            pic_name: picName,
+            phone_type: detectPhoneType(whatsappNumber ?? item.lead.phone ?? officePhone),
+          };
+        }
+      }
+      return matched;
     },
     // Atomic claim simulating PostgreSQL conditional UPDATE ... WHERE approval_status = 'PENDING_APPROVAL'
     claimPendingForApproval: async (_wsId, id) => {
@@ -360,5 +388,101 @@ test('PATCH edits pending draft and POST /reject supports regenerate up to 2x th
     const finalBody = RejectOutreachResponseSchema.parse(await finalRej.json());
     assert.equal(finalBody.status, 'REJECTED');
     assert.equal(finalBody.approval_status, 'REJECTED');
+  });
+});
+
+test('PATCH /:id/contact upgrades landline to WA + email, and approve supports LEAD_EMAIL & mailtoUrl', async () => {
+  const item = createItem('40000000-0000-4000-8000-000000000001', {
+    channel: 'EMAIL',
+    subject: 'Penawaran Kerja Sama Suplai Obat',
+    lead: {
+      id: '11111111-1111-4111-8111-111111111111',
+      company_name: 'PT Sinar Pharma Mandiri',
+      category: 'PBF',
+      city: 'Bandar Lampung',
+      phone: '0721-482100',
+      office_phone: '0721-482100',
+      whatsapp_number: null,
+      email: null,
+      phone_type: 'LANDLINE',
+    },
+  });
+
+  const landlineOnly = createItem('40000000-0000-4000-8000-000000000002', {
+    lead_id: '99999999-9999-4999-8999-999999999999',
+    lead: {
+      id: '99999999-9999-4999-8999-999999999999',
+      company_name: 'CV Telepon Kabel Saja',
+      category: 'PBF',
+      city: 'Bandar Lampung',
+      phone: '0721-555999',
+      office_phone: '0721-555999',
+      whatsapp_number: null,
+      email: null,
+      phone_type: 'LANDLINE',
+    },
+  });
+
+  const { deps, sentEmails } = createInMemoryOutreachDeps([item, landlineOnly], {
+    resendApiKey: 're_test_key',
+  });
+
+  await withOutreachServer(deps, async (baseUrl) => {
+    // 1. Landline-only item approves cleanly without broken wa.me link and reports phoneType LANDLINE
+    const landlineApprove = await fetch(`${baseUrl}/api/outreach/${landlineOnly.id}/approve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [WORKSPACE_HEADER]: MOCK_WORKSPACE.id,
+      },
+      body: JSON.stringify({ emailTargetMode: 'SKIP' }),
+    });
+    assert.equal(landlineApprove.status, 200);
+    const landlineBody = ApproveOutreachResponseSchema.parse(await landlineApprove.json());
+    assert.equal(landlineBody.results[0]?.whatsappPreviewUrl, null);
+    assert.equal(landlineBody.results[0]?.phoneType, 'LANDLINE');
+    assert.equal(landlineBody.results[0]?.mailtoUrl, null);
+
+    // 2. Edit contact inline: add mobile WA + manual lead email + PIC name
+    const contactRes = await fetch(`${baseUrl}/api/outreach/${item.id}/contact`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        [WORKSPACE_HEADER]: MOCK_WORKSPACE.id,
+      },
+      body: JSON.stringify({
+        whatsapp_number: '0812-8899-0011',
+        email: 'pengadaan@sinarpharma.co.id',
+        pic_name: 'Ibu Rina',
+      }),
+    });
+    assert.equal(contactRes.status, 200);
+    const updatedItem = (await contactRes.json()) as OutreachQueueItem;
+    assert.equal(updatedItem.lead?.whatsapp_number, '0812-8899-0011');
+    assert.equal(updatedItem.lead?.office_phone, '0721-482100');
+    assert.equal(updatedItem.lead?.email, 'pengadaan@sinarpharma.co.id');
+    assert.equal(updatedItem.lead?.phone_type, 'MOBILE_WA');
+
+    // 3. Approve with emailTargetMode: 'LEAD_EMAIL' -> sends to manual email & returns wa.me + mailto:
+    const approveRes = await fetch(`${baseUrl}/api/outreach/${item.id}/approve`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [WORKSPACE_HEADER]: MOCK_WORKSPACE.id,
+      },
+      body: JSON.stringify({ emailTargetMode: 'LEAD_EMAIL' }),
+    });
+    assert.equal(approveRes.status, 200);
+    const approveBody = ApproveOutreachResponseSchema.parse(await approveRes.json());
+    assert.equal(approveBody.results[0]?.phoneType, 'MOBILE_WA');
+    assert.ok(
+      approveBody.results[0]?.whatsappPreviewUrl?.startsWith('https://wa.me/6281288990011?text='),
+    );
+    assert.ok(
+      approveBody.results[0]?.mailtoUrl?.startsWith('mailto:pengadaan@sinarpharma.co.id?subject='),
+    );
+    assert.equal(approveBody.results[0]?.testEmailStatus, 'SENT_VIA_RESEND');
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0]?.to, 'pengadaan@sinarpharma.co.id');
   });
 });

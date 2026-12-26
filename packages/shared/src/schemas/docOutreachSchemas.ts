@@ -57,6 +57,12 @@ export const ProposalListQuerySchema = z.object({
 });
 export type ProposalListQuery = z.infer<typeof ProposalListQuerySchema>;
 
+export const PhoneTypeSchema = z.enum(['MOBILE_WA', 'LANDLINE', 'MISSING']);
+export type PhoneTypeDto = z.infer<typeof PhoneTypeSchema>;
+
+export const EmailTargetModeSchema = z.enum(['TEST_EMAIL', 'LEAD_EMAIL', 'SKIP']);
+export type EmailTargetMode = z.infer<typeof EmailTargetModeSchema>;
+
 export const ProposalLeadMetaSchema = z.object({
   id: z.string().min(1),
   company_name: z.string(),
@@ -64,6 +70,11 @@ export const ProposalLeadMetaSchema = z.object({
   city: z.string(),
   address: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
+  office_phone: z.string().nullable().optional(),
+  whatsapp_number: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  pic_name: z.string().nullable().optional(),
+  phone_type: PhoneTypeSchema.optional(),
   qualification_score: z.number().int().min(0).max(100).optional(),
   status: z.string().optional(),
 });
@@ -139,6 +150,7 @@ export type UpdateOutreachRequest = z.infer<typeof UpdateOutreachRequestSchema>;
 
 export const ApproveOutreachRequestSchema = z.object({
   sendToTestEmail: z.boolean().optional().default(false),
+  emailTargetMode: EmailTargetModeSchema.optional(),
 });
 export type ApproveOutreachRequest = z.infer<typeof ApproveOutreachRequestSchema>;
 
@@ -148,6 +160,7 @@ export const BatchApproveOutreachRequestSchema = z.object({
     .min(1, 'Pilih minimal 1 draf untuk disetujui.')
     .max(50, 'Maksimal 50 draf per batch.'),
   sendToTestEmail: z.boolean().optional().default(false),
+  emailTargetMode: EmailTargetModeSchema.optional(),
 });
 export type BatchApproveOutreachRequest = z.infer<typeof BatchApproveOutreachRequestSchema>;
 
@@ -155,6 +168,8 @@ export const ApproveResultItemSchema = z.object({
   id: z.string().min(1),
   approval_status: z.literal('SENT'),
   whatsappPreviewUrl: z.string().url().nullable(),
+  mailtoUrl: z.string().nullable().optional(),
+  phoneType: PhoneTypeSchema.optional(),
   sandboxStatus: z.literal('DELIVERED_TO_SANDBOX'),
   testEmailStatus: TestEmailStatusSchema,
 });
@@ -192,3 +207,72 @@ export const RejectOutreachResponseSchema = z.discriminatedUnion('status', [
   }),
 ]);
 export type RejectOutreachResponse = z.infer<typeof RejectOutreachResponseSchema>;
+
+// 6. DTO Document Studio Phase 2 (POST /api/proposals/generate) & Inline Contact Edit
+export const GenerateProposalsRequestSchema = z
+  .object({
+    leadIds: z
+      .array(z.string().trim().min(1))
+      .min(1, 'Pilih minimal 1 mitra untuk dibuatkan dokumen.')
+      .max(20, 'Maksimal 20 mitra per batch pembuatan dokumen.'),
+    docMode: DocModeSchema,
+    uploadedDocId: z.string().trim().min(1).nullable().optional(),
+    useDefaultTemplate: z.boolean().optional().default(false),
+    channels: z
+      .array(OutreachChannelSchema)
+      .min(1, 'Pilih minimal 1 kanal penawaran (WhatsApp atau Email).')
+      .max(2)
+      .default(['WHATSAPP']),
+    goalContext: z.string().trim().max(1500).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      (data.docMode === 'UPLOADED_PDF' || data.docMode === 'FILLED_DOCX') &&
+      !data.uploadedDocId &&
+      !data.useDefaultTemplate
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['uploadedDocId'],
+        message:
+          'Untuk mode UPLOADED_PDF atau FILLED_DOCX, wajib menyertakan uploadedDocId atau useDefaultTemplate: true.',
+      });
+    }
+  });
+export type GenerateProposalsRequest = z.infer<typeof GenerateProposalsRequestSchema>;
+
+export const GenerateProposalsItemResultSchema = z.object({
+  leadId: z.string().min(1),
+  companyName: z.string(),
+  status: z.enum(['GENERATED', 'FAILED']),
+  proposalId: z.string().optional(),
+  outreachIds: z.array(z.string()).default([]),
+  error: z.string().optional(),
+});
+export type GenerateProposalsItemResult = z.infer<typeof GenerateProposalsItemResultSchema>;
+
+export const GenerateProposalsResponseSchema = z.object({
+  generatedCount: z.number().int().nonnegative(),
+  failedCount: z.number().int().nonnegative(),
+  stagedOutreachCount: z.number().int().nonnegative(),
+  results: z.array(GenerateProposalsItemResultSchema),
+});
+export type GenerateProposalsResponse = z.infer<typeof GenerateProposalsResponseSchema>;
+
+const optionalNullableContactField = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z.string().trim().min(1).max(120).nullable().optional(),
+);
+
+const optionalNullableContactEmail = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z.string().trim().email('Format email mitra tidak valid.').nullable().optional(),
+);
+
+export const UpdateLeadContactRequestSchema = z.object({
+  whatsapp_number: optionalNullableContactField,
+  office_phone: optionalNullableContactField,
+  email: optionalNullableContactEmail,
+  pic_name: optionalNullableContactField,
+});
+export type UpdateLeadContactRequest = z.infer<typeof UpdateLeadContactRequestSchema>;

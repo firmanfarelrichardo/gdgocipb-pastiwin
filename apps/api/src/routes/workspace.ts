@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import {
   AuthLoginRequestSchema,
   AuthRegisterRequestSchema,
+  DEFAULT_DEMO_BUSINESS_CONTEXT,
+  DEFAULT_DEMO_CHAT_PERSONA_CONFIG,
   TestLlmRequestSchema,
   UpdateWorkspaceSettingsRequestSchema,
   WORKSPACE_STORAGE_KEY,
@@ -14,6 +16,10 @@ import {
 import { Router, type Response } from 'express';
 import { env } from '../config/env.js';
 import { requireSupabaseAdmin } from '../config/supabase.js';
+import {
+  normalizeBusinessContext,
+  normalizeChatPersonaConfig,
+} from '../lib/businessContextPrompt.js';
 import { encryptApiKey } from '../lib/crypto.js';
 import { AppError } from '../lib/errors.js';
 import { testLlmConnection } from '../lib/llmRouter.js';
@@ -75,25 +81,43 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
     lookupWorkspace: lookupWorkspaceInSupabase,
     async createWorkspace(record) {
       const supabase = requireSupabaseAdmin();
-      const { data, error } = await supabase
+      const baseInsert = {
+        id: record.id,
+        user_id: record.user_id,
+        business_name: record.business_name,
+        business_type: record.business_type,
+        owner_name: record.owner_name,
+        contact_info: record.contact_info,
+        test_email: record.test_email,
+        byok_enabled: record.byok_enabled,
+        byok_provider: record.byok_provider,
+        byok_api_key_encrypted: record.byok_api_key_encrypted,
+        byok_reasoning_model: record.byok_reasoning_model,
+        byok_fast_model: record.byok_fast_model,
+        is_demo: record.is_demo,
+      };
+      const fullInsert = {
+        ...baseInsert,
+        business_context_json: normalizeBusinessContext(record.business_context_json),
+        chat_persona_config_json: normalizeChatPersonaConfig(record.chat_persona_config_json),
+      };
+
+      let { data, error } = await supabase
         .from('workspaces')
-        .insert({
-          id: record.id,
-          user_id: record.user_id,
-          business_name: record.business_name,
-          business_type: record.business_type,
-          owner_name: record.owner_name,
-          contact_info: record.contact_info,
-          test_email: record.test_email,
-          byok_enabled: record.byok_enabled,
-          byok_provider: record.byok_provider,
-          byok_api_key_encrypted: record.byok_api_key_encrypted,
-          byok_reasoning_model: record.byok_reasoning_model,
-          byok_fast_model: record.byok_fast_model,
-          is_demo: record.is_demo,
-        })
+        .insert(fullInsert)
         .select('*')
         .single();
+
+      // Fallback kompatibel apabila migrasi v2 belum dijalankan pada Supabase lokal.
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        const retry = await supabase
+          .from('workspaces')
+          .insert(baseInsert)
+          .select('*')
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error || !data) {
         throw new AppError(500, 'INTERNAL_ERROR', 'Gagal membuat workspace baru.');
@@ -124,6 +148,14 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
         .select('*')
         .single();
 
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+        throw new AppError(
+          500,
+          'INTERNAL_ERROR',
+          'Kolom v2.0 belum tersedia di Supabase. Jalankan skrip supabase/migration_v2.sql di SQL Editor.',
+        );
+      }
+
       if (error || !data) {
         throw new AppError(500, 'INTERNAL_ERROR', 'Gagal memperbarui pengaturan workspace.');
       }
@@ -132,6 +164,14 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
     seedWorkspace,
     async clearWorkspaceData(workspaceId) {
       const supabase = requireSupabaseAdmin();
+      const optionalV2Tables = ['chat_messages', 'chat_persona_examples'] as const;
+      for (const table of optionalV2Tables) {
+        const { error } = await supabase.from(table).delete().eq('workspace_id', workspaceId);
+        if (error && error.code !== '42P01' && error.code !== 'PGRST205') {
+          throw new AppError(500, 'INTERNAL_ERROR', `Gagal membersihkan tabel ${table}.`);
+        }
+      }
+
       const tables = [
         'outreach_queue',
         'proposals',
@@ -152,6 +192,7 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
       const [
         totalLeadsRes,
         qualifiedLeadsRes,
+        shortlistedLeadsRes,
         contactedLeadsRes,
         readyProposalsRes,
         pendingApprovalsRes,
@@ -166,7 +207,12 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
           .from('leads')
           .select('*', { count: 'exact', head: true })
           .eq('workspace_id', workspace.id)
-          .in('status', ['QUALIFIED', 'DOC_READY', 'CONTACTED']),
+          .in('status', ['QUALIFIED', 'SHORTLISTED', 'DOC_READY', 'CONTACTED']),
+        supabase
+          .from('leads')
+          .select('*', { count: 'exact', head: true })
+          .eq('workspace_id', workspace.id)
+          .eq('status', 'SHORTLISTED'),
         supabase
           .from('leads')
           .select('*', { count: 'exact', head: true })
@@ -196,6 +242,7 @@ function createSupabaseWorkspaceDeps(): WorkspaceRouteDeps {
         counts: {
           totalLeads: totalLeadsRes.count ?? 0,
           qualifiedLeads: qualifiedLeadsRes.count ?? 0,
+          shortlistedLeads: shortlistedLeadsRes.count ?? 0,
           readyProposals: readyProposalsRes.count ?? 0,
           pendingApprovals: pendingApprovalsRes.count ?? 0,
           contactedLeads: contactedLeadsRes.count ?? 0,
@@ -270,6 +317,8 @@ export function createWorkspaceRouter(customDeps?: WorkspaceRouteDeps): Router {
         owner_name: 'Budi Santoso',
         contact_info: '0812-3456-7890 | halo@apoteksehat.id',
         test_email: null,
+        business_context_json: DEFAULT_DEMO_BUSINESS_CONTEXT,
+        chat_persona_config_json: DEFAULT_DEMO_CHAT_PERSONA_CONFIG,
         byok_enabled: false,
         byok_provider: null,
         byok_api_key_encrypted: null,
@@ -346,6 +395,8 @@ export function createWorkspaceRouter(customDeps?: WorkspaceRouteDeps): Router {
           owner_name: isDemoAccount ? 'Budi Santoso' : user.email.split('@')[0] || 'Pemilik Usaha',
           contact_info: isDemoAccount ? '0812-3456-7890 | halo@apoteksehat.id' : user.email,
           test_email: isDemoAccount ? null : user.email,
+          business_context_json: isDemoAccount ? DEFAULT_DEMO_BUSINESS_CONTEXT : undefined,
+          chat_persona_config_json: isDemoAccount ? DEFAULT_DEMO_CHAT_PERSONA_CONFIG : undefined,
           byok_enabled: false,
           byok_provider: null,
           byok_api_key_encrypted: null,
@@ -395,6 +446,18 @@ export function createWorkspaceRouter(customDeps?: WorkspaceRouteDeps): Router {
       if (payload.owner_name !== undefined) patch.owner_name = payload.owner_name;
       if (payload.contact_info !== undefined) patch.contact_info = payload.contact_info;
       if (payload.test_email !== undefined) patch.test_email = payload.test_email;
+      if (payload.business_context_json !== undefined) {
+        patch.business_context_json = normalizeBusinessContext({
+          ...normalizeBusinessContext(current.business_context_json),
+          ...payload.business_context_json,
+        });
+      }
+      if (payload.chat_persona_config_json !== undefined) {
+        patch.chat_persona_config_json = normalizeChatPersonaConfig({
+          ...normalizeChatPersonaConfig(current.chat_persona_config_json),
+          ...payload.chat_persona_config_json,
+        });
+      }
       if (payload.byok_enabled !== undefined) patch.byok_enabled = payload.byok_enabled;
       if (payload.byok_provider !== undefined) patch.byok_provider = payload.byok_provider;
       if (payload.byok_reasoning_model !== undefined) {

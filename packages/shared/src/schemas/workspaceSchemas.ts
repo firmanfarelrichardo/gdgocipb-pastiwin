@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { BYOK_PROVIDERS } from '../constants.js';
+import {
+  BusinessContextSchema,
+  ChatPersonaConfigSchema,
+} from './businessContextSchemas.js';
 
 export const ByokProviderSchema = z.enum(BYOK_PROVIDERS);
 export type ByokProvider = z.infer<typeof ByokProviderSchema>;
@@ -15,6 +19,8 @@ export const WorkspacePublicSchema = z.object({
   owner_name: z.string().min(1),
   contact_info: z.string().min(1),
   test_email: z.string().email().nullable(),
+  business_context_json: BusinessContextSchema.optional(),
+  chat_persona_config_json: ChatPersonaConfigSchema.optional(),
   byok_enabled: z.boolean(),
   byok_provider: ByokProviderSchema.nullable(),
   byok_api_key_masked: z.string().nullable(),
@@ -35,6 +41,8 @@ export const WorkspaceAuthSessionResponseSchema = z.object({
     owner_name: z.string().optional(),
     contact_info: z.string().optional(),
     test_email: z.string().email().nullable().optional(),
+    business_context_json: BusinessContextSchema.optional(),
+    chat_persona_config_json: ChatPersonaConfigSchema.optional(),
     byok_enabled: z.boolean(),
     byok_provider: ByokProviderSchema.nullable().optional(),
     byok_api_key_masked: z.string().nullable().optional(),
@@ -74,6 +82,8 @@ export const UpdateWorkspaceSettingsRequestSchema = z.object({
   owner_name: z.string().trim().min(2).max(120).optional(),
   contact_info: z.string().trim().min(3).max(200).optional(),
   test_email: optionalNullableEmail,
+  business_context_json: BusinessContextSchema.partial().optional(),
+  chat_persona_config_json: ChatPersonaConfigSchema.partial().optional(),
   byok_enabled: z.boolean().optional(),
   byok_provider: ByokProviderSchema.nullable().optional(),
   byok_api_key: z.string().trim().min(8).max(256).optional(),
@@ -125,6 +135,7 @@ export const WorkspaceSummaryResponseSchema = z.object({
   counts: z.object({
     totalLeads: z.number().int().nonnegative(),
     qualifiedLeads: z.number().int().nonnegative(),
+    shortlistedLeads: z.number().int().nonnegative().optional().default(0),
     readyProposals: z.number().int().nonnegative(),
     pendingApprovals: z.number().int().nonnegative(),
     contactedLeads: z.number().int().nonnegative(),

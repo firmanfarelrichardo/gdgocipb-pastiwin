@@ -1,11 +1,17 @@
 import {
   WORKSPACE_HEADER,
   WORKSPACE_STORAGE_KEY,
+  type BusinessContext,
   type ByokProvider,
+  type ChatPersonaConfig,
   type WorkspacePublic,
 } from '@temuinrekan/shared';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { requireSupabaseAdmin } from '../config/supabase.js';
+import {
+  normalizeBusinessContext,
+  normalizeChatPersonaConfig,
+} from '../lib/businessContextPrompt.js';
 import { decryptApiKey, maskApiKey } from '../lib/crypto.js';
 import { AppError } from '../lib/errors.js';
 
@@ -17,6 +23,8 @@ export interface WorkspaceRecord {
   owner_name: string;
   contact_info: string;
   test_email: string | null;
+  business_context_json?: BusinessContext | Record<string, unknown> | null;
+  chat_persona_config_json?: ChatPersonaConfig | Record<string, unknown> | null;
   byok_enabled: boolean;
   byok_provider: ByokProvider | null;
   byok_api_key_encrypted: string | null;
@@ -107,9 +115,7 @@ export async function lookupWorkspaceInSupabase(
   const supabase = requireSupabaseAdmin();
   const { data, error } = await supabase
     .from('workspaces')
-    .select(
-      'id, user_id, business_name, business_type, owner_name, contact_info, test_email, byok_enabled, byok_provider, byok_api_key_encrypted, byok_reasoning_model, byok_fast_model, is_demo, created_at, updated_at',
-    )
+    .select('*')
     .eq('id', workspaceId)
     .maybeSingle();
 
@@ -138,6 +144,8 @@ export function toPublicWorkspace(record: WorkspaceRecord, hexKey?: string): Wor
     owner_name: record.owner_name,
     contact_info: record.contact_info,
     test_email: record.test_email,
+    business_context_json: normalizeBusinessContext(record.business_context_json),
+    chat_persona_config_json: normalizeChatPersonaConfig(record.chat_persona_config_json),
     byok_enabled: record.byok_enabled,
     byok_provider: record.byok_provider,
     byok_api_key_masked: maskedKey,

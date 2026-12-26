@@ -14,6 +14,8 @@ export type DataSource = z.infer<typeof DataSourceSchema>;
 export const LeadStatusSchema = z.enum([
   'NEW',
   'QUALIFIED',
+  'SHORTLISTED',
+  'REJECTED_BY_USER',
   'DISQUALIFIED',
   'DOC_READY',
   'CONTACTED',

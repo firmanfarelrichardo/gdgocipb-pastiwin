@@ -42,7 +42,7 @@ const MODE_OPTIONS: Array<{
   icon: FeatureIconName;
 }> = [
   { id: 'UPLOADED_PDF', title: 'PDF Jadi', chip: 'Tier 0', icon: 'doc-uploaded-pdf' },
-  { id: 'FILLED_DOCX', title: 'Template .docx', chip: 'Auto-Fill', icon: 'doc-filled-docx' },
+  { id: 'FILLED_DOCX', title: 'Template .docx', chip: 'AI Auto-Fill', icon: 'doc-filled-docx' },
   { id: 'AI_PDF', title: 'Proposal AI', chip: 'React-PDF', icon: 'doc-ai-pdf' },
 ];
 
@@ -310,15 +310,20 @@ export function DocumentModePicker({
           {value.docMode === 'FILLED_DOCX' &&
           value.detectedPlaceholders &&
           value.detectedPlaceholders.length > 0 ? (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {value.detectedPlaceholders.map((ph) => (
-                <span
-                  key={ph}
-                  className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] text-primary-hover shadow-surface-1"
-                >
-                  {formatPlaceholderChip(ph)}
-                </span>
-              ))}
+            <div className="mt-2.5 space-y-2">
+              <div className="flex flex-wrap gap-1.5">
+                {value.detectedPlaceholders.map((ph) => (
+                  <span
+                    key={ph}
+                    className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] text-primary-hover shadow-surface-1"
+                  >
+                    {formatPlaceholderChip(ph)}
+                  </span>
+                ))}
+              </div>
+              <p className="text-[11.5px] leading-relaxed text-ink-secondary">
+                AI akan mengisi seluruh placeholder di atas secara personal menggunakan data hasil riset perusahaan target dan Konteks Bisnis AI pada Settings.
+              </p>
             </div>
           ) : null}
 
@@ -340,7 +345,7 @@ export function DocumentModePicker({
         </div>
       ) : (
         <p className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-panel-muted/60 px-3.5 py-2.5 text-xs text-ink-secondary">
-          AI akan menyusun proposal PDF bermerek bisnis Anda lengkap dengan temuan audit dan 3 opsi paket (Basic, Pro, Enterprise) untuk tiap mitra yang lolos.
+          AI akan menyusun proposal PDF bermerek bisnis Anda dari gabungan hasil audit mitra dan Konteks Bisnis AI pada Settings, lengkap dengan 3 opsi paket (Basic, Pro, Enterprise).
         </p>
       )}
 

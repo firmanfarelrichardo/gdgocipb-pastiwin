@@ -1,10 +1,17 @@
 import {
   BYOK_PROVIDERS,
   BYOK_PROVIDER_CATALOG,
+  ChatPersonaExampleItemSchema,
   SYSTEM_DEFAULT_MODELS,
   TestLlmResponseSchema,
   WorkspaceSettingsResponseSchema,
+  type BusinessRole,
   type ByokProvider,
+  type ChatDefaultGoal,
+  type ChatPersonaExampleItem,
+  type ChatPersonaTone,
+  type ChatResponseLength,
+  type CommunicationTone,
   type TestLlmResponse,
 } from '@temuinrekan/shared';
 import {
@@ -13,12 +20,16 @@ import {
   CheckCircle2,
   KeyRound,
   Loader2,
+  MessageSquareText,
+  Plus,
   RotateCcw,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { FeatureIcon } from '@/components/brand';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,29 +46,90 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
+
+const PersonaExamplesResponseSchema = z.array(ChatPersonaExampleItemSchema);
+
+const ROLE_OPTIONS: Array<{ id: BusinessRole; label: string }> = [
+  { id: 'BUYER', label: 'Cari Pemasok / Vendor (Buyer)' },
+  { id: 'SELLER', label: 'Tawarkan Jasa / Produk (Seller)' },
+  { id: 'BOTH', label: 'Kemitraan Dua Arah (Both)' },
+];
+
+const COMM_TONE_OPTIONS: Array<{ id: CommunicationTone; label: string }> = [
+  { id: 'PROFESIONAL_HANGAT', label: 'Profesional Hangat' },
+  { id: 'FORMAL', label: 'Formal Korporat' },
+  { id: 'RINGKAS_LANGSUNG', label: 'Ringkas Langsung' },
+];
+
+const CHAT_TONE_OPTIONS: Array<{ id: ChatPersonaTone; label: string }> = [
+  { id: 'RAMAH_PROFESIONAL', label: 'Ramah Profesional' },
+  { id: 'FORMAL', label: 'Formal' },
+  { id: 'SANTAI_RINGKAS', label: 'Santai Ringkas' },
+];
+
+const CHAT_LENGTH_OPTIONS: Array<{ id: ChatResponseLength; label: string }> = [
+  { id: 'SINGKAT', label: 'Singkat (<= 50 kata)' },
+  { id: 'SEDANG', label: 'Sedang (<= 100 kata)' },
+  { id: 'DETAIL', label: 'Detail (<= 160 kata)' },
+];
+
+const CHAT_GOAL_OPTIONS: Array<{ id: ChatDefaultGoal; label: string }> = [
+  { id: 'JADWALKAN_MEETING', label: 'Jadwalkan Meeting / Telepon' },
+  { id: 'JAWAB_PERTANYAAN', label: 'Jawab Pertanyaan Faktual' },
+  { id: 'TUTUP_DEAL', label: 'Arahkan ke Penawaran / Deal' },
+  { id: 'FOLLOW_UP', label: 'Follow-Up Halus' },
+];
 
 export function SettingsPage() {
   const { workspaceId, workspace, modelSource, isLoading, refreshWorkspace } = useWorkspace();
 
+  // Tab 1: Profil & Konteks Bisnis AI
   const [businessName, setBusinessName] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
   const [testEmail, setTestEmail] = useState('');
+  const [businessRole, setBusinessRole] = useState<BusinessRole>('BUYER');
+  const [businessSummary, setBusinessSummary] = useState('');
+  const [valueProposition, setValueProposition] = useState('');
+  const [operatingRegion, setOperatingRegion] = useState('');
+  const [idealPartnerCriteria, setIdealPartnerCriteria] = useState('');
+  const [budgetOrOrderRange, setBudgetOrOrderRange] = useState('');
+  const [communicationTone, setCommunicationTone] =
+    useState<CommunicationTone>('PROFESIONAL_HANGAT');
+  const [knowledgeFacts, setKnowledgeFacts] = useState<string[]>([]);
+  const [factDraft, setFactDraft] = useState('');
 
+  // Tab 2: Persona & Memori Chat AI
+  const [chatTone, setChatTone] = useState<ChatPersonaTone>('RAMAH_PROFESIONAL');
+  const [chatLength, setChatLength] = useState<ChatResponseLength>('SEDANG');
+  const [chatGoal, setChatGoal] = useState<ChatDefaultGoal>('JADWALKAN_MEETING');
+  const [chatInstructions, setChatInstructions] = useState('');
+  const [forbiddenRules, setForbiddenRules] = useState<string[]>([]);
+  const [ruleDraft, setRuleDraft] = useState('');
+  const [personaExamples, setPersonaExamples] = useState<ChatPersonaExampleItem[]>([]);
+  const [isLoadingExamples, setIsLoadingExamples] = useState(false);
+  const [chatMemoryAvailable, setChatMemoryAvailable] = useState(true);
+
+  // Tab 3: BYOK
   const [byokProvider, setByokProvider] = useState<ByokProvider>('openai');
   const [byokApiKey, setByokApiKey] = useState('');
   const [byokReasoningModel, setByokReasoningModel] = useState(
     BYOK_PROVIDER_CATALOG.openai.defaultReasoningModel,
   );
-  const [byokFastModel, setByokFastModel] = useState(BYOK_PROVIDER_CATALOG.openai.defaultFastModel);
+  const [byokFastModel, setByokFastModel] = useState(
+    BYOK_PROVIDER_CATALOG.openai.defaultFastModel,
+  );
 
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [isSavingPersona, setIsSavingPersona] = useState(false);
   const [isSavingByok, setIsSavingByok] = useState(false);
   const [isTestingLlm, setIsTestingLlm] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [personaError, setPersonaError] = useState<string | null>(null);
   const [byokError, setByokError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<TestLlmResponse | null>(null);
 
@@ -69,12 +141,93 @@ export function SettingsPage() {
     setContactInfo(workspace.contact_info);
     setTestEmail(workspace.test_email ?? '');
 
+    const ctx = workspace.business_context_json;
+    if (ctx) {
+      setBusinessRole(ctx.business_role);
+      setBusinessSummary(ctx.business_summary);
+      setValueProposition(ctx.value_proposition);
+      setOperatingRegion(ctx.operating_region);
+      setIdealPartnerCriteria(ctx.ideal_partner_criteria);
+      setBudgetOrOrderRange(ctx.budget_or_order_range);
+      setCommunicationTone(ctx.communication_tone);
+      setKnowledgeFacts(ctx.knowledge_facts ?? []);
+    }
+
+    const persona = workspace.chat_persona_config_json;
+    if (persona) {
+      setChatTone(persona.tone);
+      setChatLength(persona.response_length);
+      setChatGoal(persona.default_goal);
+      setChatInstructions(persona.custom_instructions);
+      setForbiddenRules(persona.forbidden_rules ?? []);
+    }
+
     const provider: ByokProvider = workspace.byok_provider ?? 'openai';
     const catalog = BYOK_PROVIDER_CATALOG[provider];
     setByokProvider(provider);
     setByokReasoningModel(workspace.byok_reasoning_model ?? catalog.defaultReasoningModel);
     setByokFastModel(workspace.byok_fast_model ?? catalog.defaultFastModel);
   }, [workspace]);
+
+  const loadPersonaExamples = useCallback(async () => {
+    if (!workspaceId) return;
+    setIsLoadingExamples(true);
+    try {
+      const items = await apiFetch('/api/chat/persona-examples', {
+        workspaceId,
+        schema: PersonaExamplesResponseSchema,
+      });
+      setPersonaExamples(items);
+      setChatMemoryAvailable(true);
+    } catch (err) {
+      if (isApiClientError(err) && err.status === 404) {
+        // Endpoint GET /api/chat/persona-examples diaktifkan pada branch Dev 1 (V2-D1-01).
+        setChatMemoryAvailable(false);
+      }
+    } finally {
+      setIsLoadingExamples(false);
+    }
+  }, [workspaceId]);
+
+  useEffect(() => {
+    void loadPersonaExamples();
+  }, [loadPersonaExamples]);
+
+  const handleAddFact = () => {
+    const cleaned = factDraft.trim();
+    if (!cleaned) return;
+    if (knowledgeFacts.length >= 25) {
+      toast.info('Maksimal 25 fakta perusahaan.');
+      return;
+    }
+    setKnowledgeFacts((prev) => [...prev, cleaned]);
+    setFactDraft('');
+  };
+
+  const handleAddForbiddenRule = () => {
+    const cleaned = ruleDraft.trim();
+    if (!cleaned) return;
+    if (forbiddenRules.length >= 15) {
+      toast.info('Maksimal 15 aturan pantangan.');
+      return;
+    }
+    setForbiddenRules((prev) => [...prev, cleaned]);
+    setRuleDraft('');
+  };
+
+  const handleDeletePersonaExample = async (exampleId: string) => {
+    if (!workspaceId) return;
+    try {
+      await apiFetch(`/api/chat/persona-examples/${encodeURIComponent(exampleId)}`, {
+        method: 'DELETE',
+        workspaceId,
+      });
+      setPersonaExamples((prev) => prev.filter((item) => item.id !== exampleId));
+      toast.success('Contoh gaya dihapus dari memori AI.');
+    } catch (err) {
+      toast.error(isApiClientError(err) ? err.message : 'Gagal menghapus contoh memori.');
+    }
+  };
 
   const handleProviderChange = (nextProvider: ByokProvider) => {
     const catalog = BYOK_PROVIDER_CATALOG[nextProvider];
@@ -91,6 +244,10 @@ export function SettingsPage() {
     setProfileError(null);
     setIsSavingProfile(true);
     try {
+      const nextFacts = factDraft.trim()
+        ? [...knowledgeFacts, factDraft.trim()]
+        : knowledgeFacts;
+
       await apiFetch('/api/workspace/settings', {
         method: 'PATCH',
         workspaceId,
@@ -100,16 +257,62 @@ export function SettingsPage() {
           owner_name: ownerName.trim(),
           contact_info: contactInfo.trim(),
           test_email: testEmail.trim() || null,
+          business_context_json: {
+            business_role: businessRole,
+            business_summary: businessSummary.trim(),
+            value_proposition: valueProposition.trim(),
+            operating_region: operatingRegion.trim(),
+            ideal_partner_criteria: idealPartnerCriteria.trim(),
+            budget_or_order_range: budgetOrOrderRange.trim(),
+            communication_tone: communicationTone,
+            knowledge_facts: nextFacts,
+          },
         },
         schema: WorkspaceSettingsResponseSchema,
       });
+      setFactDraft('');
       await refreshWorkspace();
-      toast.success('Profil bisnis dan email uji berhasil disimpan.');
+      toast.success('Profil dan konteks bisnis AI berhasil disimpan.');
     } catch (err) {
       const message = isApiClientError(err) ? err.message : 'Gagal menyimpan profil bisnis.';
       setProfileError(message);
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleSavePersona = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!workspaceId) return;
+    setPersonaError(null);
+    setIsSavingPersona(true);
+    try {
+      const nextRules = ruleDraft.trim()
+        ? [...forbiddenRules, ruleDraft.trim()]
+        : forbiddenRules;
+
+      await apiFetch('/api/workspace/settings', {
+        method: 'PATCH',
+        workspaceId,
+        body: {
+          chat_persona_config_json: {
+            tone: chatTone,
+            response_length: chatLength,
+            default_goal: chatGoal,
+            custom_instructions: chatInstructions.trim(),
+            forbidden_rules: nextRules,
+          },
+        },
+        schema: WorkspaceSettingsResponseSchema,
+      });
+      setRuleDraft('');
+      await refreshWorkspace();
+      toast.success('Persona dan aturan chat AI berhasil diperbarui.');
+    } catch (err) {
+      const message = isApiClientError(err) ? err.message : 'Gagal menyimpan persona chat AI.';
+      setPersonaError(message);
+    } finally {
+      setIsSavingPersona(false);
     }
   };
 
@@ -136,7 +339,9 @@ export function SettingsPage() {
       });
       setTestResult(result);
       if (result.supportsJson) {
-        toast.success(`Koneksi ${BYOK_PROVIDER_CATALOG[byokProvider].label} valid (${result.latencyMs} ms).`);
+        toast.success(
+          `Koneksi ${BYOK_PROVIDER_CATALOG[byokProvider].label} valid (${result.latencyMs} ms).`,
+        );
       } else {
         toast.info('Koneksi berhasil, tetapi model belum mengembalikan JSON terstruktur.');
       }
@@ -216,7 +421,7 @@ export function SettingsPage() {
             </span>
           </h1>
           <p className="text-sm text-ink-secondary">
-            Atur identitas bisnis pengirim, alamat email uji Sandbox, dan API Key pribadi Anda.
+            Atur identitas bisnis pengirim, konteks AI, persona chat WhatsApp, dan API Key pribadi Anda.
           </p>
         </div>
 
@@ -228,8 +433,7 @@ export function SettingsPage() {
             <CardHeader>
               <CardTitle>Sesi Workspace Belum Aktif</CardTitle>
               <CardDescription>
-                Masuk terlebih dahulu lewat 1-Click Judge Login atau akun Anda untuk mengelola
-                pengaturan workspace.
+                Masuk terlebih dahulu lewat 1-Click Judge Login atau akun Anda untuk mengelola pengaturan workspace.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -275,31 +479,43 @@ export function SettingsPage() {
         </Card>
       ) : (
         <Tabs defaultValue="profile" className="w-full min-w-0">
-          <TabsList className="w-full justify-start sm:w-auto">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-auto">
             <TabsTrigger value="profile" className="gap-2">
               <Building2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Profil Bisnis &amp; Email Uji</span>
+              <span>Profil &amp; Konteks AI</span>
+            </TabsTrigger>
+            <TabsTrigger value="persona" className="gap-2">
+              <MessageSquareText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Persona &amp; Memori Chat AI</span>
             </TabsTrigger>
             <TabsTrigger value="byok" className="gap-2">
               <KeyRound className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>API Key &amp; Custom Model (BYOK)</span>
+              <span>API Key &amp; BYOK</span>
             </TabsTrigger>
           </TabsList>
 
+          {/* TAB 1: PROFIL & KONTEKS BISNIS AI */}
           <TabsContent value="profile">
-            <h2 className="sr-only">Pengaturan Profil Bisnis dan Email Uji</h2>
+            <h2 className="sr-only">Pengaturan Profil dan Konteks Bisnis AI</h2>
             <Card>
               <CardHeader>
-                <CardTitle>Profil Bisnis</CardTitle>
+                <CardTitle>Profil Usaha &amp; Konteks AI</CardTitle>
+                <CardDescription>
+                  Data ini otomatis dibaca oleh Orchestrator, Auditor, Document Agent, Outreach Agent, dan AI Chat Co-Pilot.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-4">
+                <form onSubmit={(e) => void handleSaveProfile(e)} className="space-y-5">
                   {profileError ? (
                     <div
                       role="alert"
                       className="flex items-start gap-2 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
                     >
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <AlertCircle
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                       <p className="min-w-0 break-words">{profileError}</p>
                     </div>
                   ) : null}
@@ -327,7 +543,7 @@ export function SettingsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="set-owner-name">Nama Pemilik / PIC</Label>
                       <Input
@@ -348,31 +564,188 @@ export function SettingsPage() {
                         disabled={isSavingProfile}
                       />
                     </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-test-email">Email Uji Sandbox (Opsional)</Label>
+                      <Input
+                        id="set-test-email"
+                        type="email"
+                        placeholder="juri@contoh.id"
+                        value={testEmail}
+                        onChange={(e) => setTestEmail(e.target.value)}
+                        disabled={isSavingProfile}
+                      />
+                    </div>
                   </div>
 
                   <Separator />
 
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-business-role">Peran B2B Perusahaan</Label>
+                      <Select
+                        value={businessRole}
+                        onValueChange={(v) => setBusinessRole(v as BusinessRole)}
+                        disabled={isSavingProfile}
+                      >
+                        <SelectTrigger id="set-business-role">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLE_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-comm-tone">Gaya Komunikasi Bawaan</Label>
+                      <Select
+                        value={communicationTone}
+                        onValueChange={(v) => setCommunicationTone(v as CommunicationTone)}
+                        disabled={isSavingProfile}
+                      >
+                        <SelectTrigger id="set-comm-tone">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COMM_TONE_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-summary">Ringkasan Usaha &amp; Produk/Jasa</Label>
+                      <Textarea
+                        id="set-summary"
+                        rows={3}
+                        value={businessSummary}
+                        onChange={(e) => setBusinessSummary(e.target.value)}
+                        placeholder="Jelaskan profil dan layanan utama usaha Anda."
+                        disabled={isSavingProfile}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-value-prop">Keunggulan / Value Proposition</Label>
+                      <Textarea
+                        id="set-value-prop"
+                        rows={3}
+                        value={valueProposition}
+                        onChange={(e) => setValueProposition(e.target.value)}
+                        placeholder="Keunggulan perusahaan saat menawarkan kerja sama ke mitra."
+                        disabled={isSavingProfile}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-region">Wilayah Operasi</Label>
+                      <Input
+                        id="set-region"
+                        value={operatingRegion}
+                        onChange={(e) => setOperatingRegion(e.target.value)}
+                        placeholder="Contoh: Bandar Lampung dan Provinsi Lampung"
+                        disabled={isSavingProfile}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-budget">Estimasi Volume / Anggaran Kerja Sama</Label>
+                      <Input
+                        id="set-budget"
+                        value={budgetOrOrderRange}
+                        onChange={(e) => setBudgetOrOrderRange(e.target.value)}
+                        placeholder="Contoh: Rp 15-50 juta/bulan (termin 14-30 hari)"
+                        disabled={isSavingProfile}
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
-                    <Label htmlFor="set-test-email">Email Uji Sandbox (Opsional)</Label>
-                    <Input
-                      id="set-test-email"
-                      type="email"
-                      placeholder="juri@contoh.id"
-                      value={testEmail}
-                      onChange={(e) => setTestEmail(e.target.value)}
+                    <Label htmlFor="set-criteria">Kriteria Mitra Ideal</Label>
+                    <Textarea
+                      id="set-criteria"
+                      rows={2}
+                      value={idealPartnerCriteria}
+                      onChange={(e) => setIdealPartnerCriteria(e.target.value)}
+                      placeholder="Kriteria mitra yang diprioritaskan AI saat menilai kandidat."
                       disabled={isSavingProfile}
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="set-fact-draft">
+                      Fakta &amp; FAQ Resmi Perusahaan (Referensi Anti-Halusinasi AI)
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="set-fact-draft"
+                        value={factDraft}
+                        onChange={(e) => setFactDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddFact();
+                          }
+                        }}
+                        placeholder="Tambah poin fakta, kebijakan, jam operasional, atau syarat legalitas..."
+                        disabled={isSavingProfile}
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={handleAddFact}
+                        disabled={isSavingProfile}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Tambah</span>
+                      </Button>
+                    </div>
+                    {knowledgeFacts.length > 0 ? (
+                      <ul className="space-y-1.5 pt-1">
+                        {knowledgeFacts.map((fact, idx) => (
+                          <li
+                            key={`${fact}-${idx}`}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-panel-muted px-3 py-2 text-xs text-ink-primary"
+                          >
+                            <span className="min-w-0 flex-1 break-words">{fact}</span>
+                            <button
+                              type="button"
+                              aria-label={`Hapus fakta ${idx + 1}`}
+                              onClick={() =>
+                                setKnowledgeFacts((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white hover:text-status-dangerText"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
 
                   <div className="flex justify-end pt-2">
                     <Button type="submit" disabled={isSavingProfile}>
                       {isSavingProfile ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                          <span>Menyimpan Profil...</span>
+                          <Loader2
+                            className="h-4 w-4 animate-spin"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>Menyimpan Profil &amp; Konteks...</span>
                         </>
                       ) : (
-                        <span>Simpan Perubahan Profil</span>
+                        <span>Simpan Profil &amp; Konteks AI</span>
                       )}
                     </Button>
                   </div>
@@ -381,6 +754,246 @@ export function SettingsPage() {
             </Card>
           </TabsContent>
 
+          {/* TAB 2: PERSONA & MEMORI CHAT AI */}
+          <TabsContent value="persona">
+            <h2 className="sr-only">Pengaturan Persona dan Memori Chat WhatsApp AI</h2>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <Card className="min-w-0 lg:col-span-7">
+                <CardHeader>
+                  <CardTitle>Persona Balas Chat WhatsApp AI</CardTitle>
+                  <CardDescription>
+                    Atur gaya bahasa, panjang jawaban, tujuan balasan, serta pantangan untuk AI Chat Co-Pilot.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={(e) => void handleSavePersona(e)} className="space-y-4">
+                    {personaError ? (
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
+                      >
+                        <AlertCircle
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <p className="min-w-0 break-words">{personaError}</p>
+                      </div>
+                    ) : null}
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="set-chat-tone">Gaya Bahasa</Label>
+                        <Select
+                          value={chatTone}
+                          onValueChange={(v) => setChatTone(v as ChatPersonaTone)}
+                          disabled={isSavingPersona}
+                        >
+                          <SelectTrigger id="set-chat-tone">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CHAT_TONE_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="set-chat-length">Panjang Balasan</Label>
+                        <Select
+                          value={chatLength}
+                          onValueChange={(v) => setChatLength(v as ChatResponseLength)}
+                          disabled={isSavingPersona}
+                        >
+                          <SelectTrigger id="set-chat-length">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CHAT_LENGTH_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="set-chat-goal">Tujuan Bawaan</Label>
+                        <Select
+                          value={chatGoal}
+                          onValueChange={(v) => setChatGoal(v as ChatDefaultGoal)}
+                          disabled={isSavingPersona}
+                        >
+                          <SelectTrigger id="set-chat-goal">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CHAT_GOAL_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-chat-instructions">Instruksi Persona Khusus</Label>
+                      <Textarea
+                        id="set-chat-instructions"
+                        rows={3}
+                        value={chatInstructions}
+                        onChange={(e) => setChatInstructions(e.target.value)}
+                        placeholder="Contoh: Sapa dengan Bapak/Ibu, hindari bahasa kaku, akhiri dengan usulan jadwal singkat."
+                        disabled={isSavingPersona}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="set-rule-draft">Aturan Pantangan (Guardrails)</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="set-rule-draft"
+                          value={ruleDraft}
+                          onChange={(e) => setRuleDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddForbiddenRule();
+                            }
+                          }}
+                          placeholder="Contoh: Jangan menjanjikan diskon di atas 5% tanpa konfirmasi pemilik."
+                          disabled={isSavingPersona}
+                        />
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={handleAddForbiddenRule}
+                          disabled={isSavingPersona}
+                        >
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                          <span>Tambah</span>
+                        </Button>
+                      </div>
+
+                      {forbiddenRules.length > 0 ? (
+                        <ul className="space-y-1.5 pt-1">
+                          {forbiddenRules.map((rule, idx) => (
+                            <li
+                              key={`${rule}-${idx}`}
+                              className="flex items-center justify-between gap-2 rounded-xl bg-pastel-butter/50 px-3 py-2 text-xs text-[#5C430B]"
+                            >
+                              <span className="min-w-0 flex-1 break-words">{rule}</span>
+                              <button
+                                type="button"
+                                aria-label={`Hapus pantangan ${idx + 1}`}
+                                onClick={() =>
+                                  setForbiddenRules((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#5C430B]/70 transition-colors hover:bg-white hover:text-status-dangerText"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+
+                    <div className="flex justify-end pt-2">
+                      <Button type="submit" disabled={isSavingPersona}>
+                        {isSavingPersona ? (
+                          <>
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>Menyimpan Persona...</span>
+                          </>
+                        ) : (
+                          <span>Simpan Persona Chat AI</span>
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-0 border-[rgba(55,53,47,0.06)] bg-panel-muted shadow-none lg:col-span-5">
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base">Memori Gaya yang Dipelajari</CardTitle>
+                    <Badge variant="pastelSage" className="font-mono text-[11px]">
+                      {personaExamples.length} contoh
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    Hasil koreksi balasan Anda di AI Chat Co-Pilot disimpan di sini sebagai contoh gaya otomatis.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {isLoadingExamples ? (
+                    <div className="space-y-2.5" role="status" aria-label="Memuat memori gaya">
+                      <Skeleton className="h-20 w-full rounded-2xl" />
+                      <Skeleton className="h-20 w-full rounded-2xl" />
+                    </div>
+                  ) : !chatMemoryAvailable ? (
+                    <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-4 text-xs leading-relaxed text-ink-secondary">
+                      Pengaturan persona Anda sudah tersimpan dan siap dipakai. Daftar contoh gaya hasil looping chat akan muncul otomatis di sini setelah endpoint <code className="font-mono">/api/chat/persona-examples</code> aktif (V2-D1-01).
+                    </div>
+                  ) : personaExamples.length === 0 ? (
+                    <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-4 text-xs leading-relaxed text-ink-secondary">
+                      Belum ada contoh gaya tersimpan. Edit balasan AI di tab AI Chat Co-Pilot pada{' '}
+                      <Link to="/inbox" className="font-semibold text-primary underline">
+                        Sandbox Inbox
+                      </Link>{' '}
+                      lalu aktifkan opsi Ajarkan ke AI.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {personaExamples.map((ex) => (
+                        <div
+                          key={ex.id}
+                          className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-3.5 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-medium text-ink-muted">
+                              Pelanggan: &ldquo;{ex.customer_message}&rdquo;
+                            </p>
+                            <button
+                              type="button"
+                              aria-label="Hapus contoh memori"
+                              onClick={() => void handleDeletePersonaExample(ex.id)}
+                              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-panel-muted hover:text-status-dangerText"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                          <p className="rounded-xl bg-panel-muted p-2.5 text-ink-primary">
+                            {ex.user_final_reply}
+                          </p>
+                          {ex.learned_style_note ? (
+                            <p className="font-mono text-[11px] text-primary-hover">
+                              Pola: {ex.learned_style_note}
+                            </p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* TAB 3: API KEY & BYOK */}
           <TabsContent value="byok">
             <h2 className="sr-only">Pengaturan API Key dan Model BYOK</h2>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -410,7 +1023,11 @@ export function SettingsPage() {
                         className="space-y-3 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
                       >
                         <div className="flex items-start gap-2">
-                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <AlertCircle
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <p className="min-w-0 break-words">{byokError}</p>
                         </div>
                         <Button
@@ -435,7 +1052,11 @@ export function SettingsPage() {
                         }`}
                       >
                         <span className="inline-flex items-center gap-2 font-medium">
-                          <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                          <CheckCircle2
+                            className="h-4 w-4 shrink-0"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
                           <span>
                             {testResult.supportsJson
                               ? 'Koneksi valid dan mendukung output JSON terstruktur.'
@@ -514,7 +1135,7 @@ export function SettingsPage() {
                               key={model}
                               type="button"
                               onClick={() => setByokReasoningModel(model)}
-                              className="rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
+                              className="cursor-pointer rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
                             >
                               {model}
                             </button>
@@ -523,7 +1144,7 @@ export function SettingsPage() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="byok-fast-model">Model Fast (Outreach &amp; Revisi)</Label>
+                        <Label htmlFor="byok-fast-model">Model Fast (Outreach, Revisi &amp; Chat)</Label>
                         <Input
                           id="byok-fast-model"
                           className="font-mono text-xs"
@@ -537,7 +1158,7 @@ export function SettingsPage() {
                               key={model}
                               type="button"
                               onClick={() => setByokFastModel(model)}
-                              className="rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
+                              className="cursor-pointer rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
                             >
                               {model}
                             </button>
@@ -555,7 +1176,11 @@ export function SettingsPage() {
                       >
                         {isTestingLlm ? (
                           <>
-                            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                             <span>Menguji Koneksi...</span>
                           </>
                         ) : (
@@ -565,7 +1190,11 @@ export function SettingsPage() {
                       <Button type="submit" disabled={isSavingByok || isTestingLlm}>
                         {isSavingByok ? (
                           <>
-                            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
                             <span>Menyimpan BYOK...</span>
                           </>
                         ) : (
@@ -604,7 +1233,11 @@ export function SettingsPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 pt-1 text-ink-muted">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                    <ShieldCheck
+                      className="h-4 w-4 shrink-0 text-primary"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     <span>Enkripsi AES-256-GCM</span>
                   </div>
                 </CardContent>

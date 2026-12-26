@@ -234,6 +234,10 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       address: 'Jl. Soekarno Hatta Km 7, Bandar Lampung',
       contact_info_json: {
         phone: '0721-555123',
+        office_phone: '0721-555123',
+        whatsapp_number: '0812-7215-5123',
+        email: 'pengadaan@farmanusantara.co.id',
+        pic_name: 'Ibu Rina (Manajer Pengadaan)',
         website: 'https://farmanusantara.co.id',
       },
       raw_place_data_json: {
@@ -296,6 +300,10 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
       address: 'Jl. Antasari No. 42, Bandar Lampung',
       contact_info_json: {
         phone: '0721-778901',
+        office_phone: '0721-778901',
+        whatsapp_number: '0813-7789-0100',
+        email: 'sales@medikalampung.id',
+        pic_name: 'Pak Hendra (Sales B2B)',
         website: 'https://medikalampung.id',
       },
       raw_place_data_json: {
@@ -345,6 +353,68 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
         recommended_angle: 'Tekankan kebutuhan stok obat generik dan vitamin secara terjadwal.',
       },
       status: 'CONTACTED',
+      is_custom: false,
+    },
+    {
+      workspace_id: workspaceId,
+      last_run_id: sampleRunId,
+      place_id: 'sim_pbf_lampung_shortlist_04',
+      company_name: 'PT Sinar Pharma Mandiri',
+      category: 'Pedagang Besar Farmasi',
+      city: 'Bandar Lampung',
+      address: 'Jl. ZA Pagar Alam No. 118, Bandar Lampung',
+      contact_info_json: {
+        phone: '0721-482100',
+        office_phone: '0721-482100',
+        website: 'https://sinarpharma.co.id',
+      },
+      raw_place_data_json: {
+        businessStatus: 'OPERATIONAL',
+        rating: 4.6,
+        userRatingCount: 27,
+      },
+      data_source: 'SIMULATED_FALLBACK',
+      qualification_score: 84,
+      rubric_evaluation_json: {
+        passed_hard_filters: true,
+        failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 31,
+            evidence: 'PBF resmi penyalur obat generik & alkes di wilayah Bandar Lampung.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 21,
+            evidence: 'Rating 4.6 dari 27 ulasan mitra klinik dan apotek.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 19,
+            evidence: 'Memiliki telepon kabel kantor 0721-482100 dan situs sinarpharma.co.id.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 13,
+            evidence: 'Berlokasi di Jl. ZA Pagar Alam No. 118, Bandar Lampung.',
+          },
+        ],
+        executive_summary:
+          'PBF aktif di Bandar Lampung yang telah dipilih manusia untuk dilanjutkan ke Document Studio (kontak masih telepon kabel kantor).',
+        recommended_angle:
+          'Tawarkan kerja sama suplai bulanan dan lengkapi nomor WhatsApp/email PIC sebelum kirim.',
+      },
+      status: 'SHORTLISTED',
       is_custom: false,
     },
     {
@@ -409,10 +479,21 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
     },
   ];
 
-  const leadUpsert = await supabase
+  let leadUpsert = await supabase
     .from('leads')
     .upsert(sampleLeads, { onConflict: 'workspace_id,company_name,city' })
     .select('id, company_name, address, status');
+
+  // Fallback kompatibel apabila constraint SHORTLISTED v2 belum dimigrasi di DB lokal.
+  if (leadUpsert.error && leadUpsert.error.code === '23514') {
+    const compatLeads = sampleLeads.map((item) =>
+      item.status === 'SHORTLISTED' ? { ...item, status: 'QUALIFIED' } : item,
+    );
+    leadUpsert = await supabase
+      .from('leads')
+      .upsert(compatLeads, { onConflict: 'workspace_id,company_name,city' })
+      .select('id, company_name, address, status');
+  }
 
   if (leadUpsert.error || !leadUpsert.data) {
     throw new AppError(500, 'INTERNAL_ERROR', 'Gagal mengisi data mitra contoh.');
@@ -440,7 +521,13 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
   for (const lead of leadUpsert.data) {
     const leadId = String(lead.id);
     const status = String(lead.status);
-    if (status === 'DISQUALIFIED' || existingProposalByLead.has(leadId)) {
+    if (
+      status === 'DISQUALIFIED' ||
+      status === 'SHORTLISTED' ||
+      status === 'QUALIFIED' ||
+      status === 'REJECTED_BY_USER' ||
+      existingProposalByLead.has(leadId)
+    ) {
       continue;
     }
 
@@ -550,6 +637,65 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
 
     if (outreachInsert.error) {
       throw new AppError(500, 'INTERNAL_ERROR', 'Gagal membuat antrean outreach contoh.');
+    }
+  }
+
+  // Seed opsional v2.0: 1 contoh riwayat chat & 1 contoh memori persona (dilewati bila tabel v2 belum dimigrasi).
+  const contactedLead = leadUpsert.data.find((l) => String(l.status) === 'CONTACTED');
+  if (contactedLead) {
+    const existingChat = await supabase
+      .from('chat_messages')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .limit(1);
+
+    if (!existingChat.error && (existingChat.data?.length ?? 0) === 0) {
+      await supabase.from('chat_messages').insert([
+        {
+          workspace_id: workspaceId,
+          lead_id: String(contactedLead.id),
+          customer_label: String(contactedLead.company_name),
+          customer_whatsapp: '0813-7789-0100',
+          direction: 'INBOUND',
+          message_text:
+            'Halo Apotek Sehat Lampung, terima kasih atas penawarannya. Untuk pemesanan bulanan apakah ada minimum order dan bagaimana kelengkapan izin SIA/SIPA-nya?',
+          grounding_sources_json: [],
+        },
+        {
+          workspace_id: workspaceId,
+          lead_id: String(contactedLead.id),
+          customer_label: String(contactedLead.company_name),
+          customer_whatsapp: '0813-7789-0100',
+          direction: 'OUTBOUND',
+          message_text:
+            'Halo Tim PT Medika Lampung Sejahtera, terima kasih atas responsnya. Izin SIA, SIPA aktif, dan NPWP kami sudah lengkap siap dilampirkan. Estimasi pengadaan kami di kisaran Rp 15-50 juta/bulan dengan termin 14-30 hari. Apakah memungkinkan kita jadwalkan telepon singkat besok pukul 10.00 WIB?',
+          ai_suggested_text:
+            'Selamat siang, kami informasikan bahwa izin apotek kami lengkap dan estimasi belanja Rp 15-50 juta/bulan.',
+          was_edited_by_user: true,
+          grounding_sources_json: ['Profil & Konteks Usaha', 'Fakta Legalitas SIA/SIPA'],
+        },
+      ]);
+    }
+
+    const existingPersona = await supabase
+      .from('chat_persona_examples')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .limit(1);
+
+    if (!existingPersona.error && (existingPersona.data?.length ?? 0) === 0) {
+      await supabase.from('chat_persona_examples').insert({
+        workspace_id: workspaceId,
+        customer_message:
+          'Untuk pemesanan bulanan apakah ada minimum order dan bagaimana kelengkapan izin SIA/SIPA-nya?',
+        ai_draft:
+          'Selamat siang, kami informasikan bahwa izin apotek kami lengkap dan estimasi belanja Rp 15-50 juta/bulan.',
+        user_final_reply:
+          'Halo Tim PT Medika Lampung Sejahtera, terima kasih atas responsnya. Izin SIA, SIPA aktif, dan NPWP kami sudah lengkap siap dilampirkan. Estimasi pengadaan kami di kisaran Rp 15-50 juta/bulan dengan termin 14-30 hari. Apakah memungkinkan kita jadwalkan telepon singkat besok pukul 10.00 WIB?',
+        learned_style_note:
+          'Sapa nama tim mitra dengan hangat, jawab berbasis fakta izin & anggaran, akhiri dengan ajakan jadwal telepon spesifik.',
+        is_active: true,
+      });
     }
   }
 

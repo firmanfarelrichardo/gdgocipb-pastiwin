@@ -1,4 +1,8 @@
-import { OutreachQueueItemSchema, type OutreachQueueItem } from '@temuinrekan/shared';
+import {
+  OutreachQueueItemSchema,
+  detectPhoneType,
+  type OutreachQueueItem,
+} from '@temuinrekan/shared';
 import {
   ChevronDown,
   ChevronUp,
@@ -33,6 +37,7 @@ const dateFmt = new Intl.DateTimeFormat('id-ID', {
 
 function buildFallbackWaUrl(phone: string | null | undefined, message: string): string | null {
   if (!phone) return null;
+  if (detectPhoneType(phone) !== 'MOBILE_WA') return null;
   let digits = phone.replace(/\D/g, '');
   if (!digits) return null;
   if (digits.startsWith('0062')) digits = digits.slice(2);
@@ -40,6 +45,18 @@ function buildFallbackWaUrl(phone: string | null | undefined, message: string): 
   else if (digits.startsWith('8')) digits = `62${digits}`;
   if (digits.length < 9 || digits.length > 15) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message.slice(0, 1200))}`;
+}
+
+function buildFallbackMailtoUrl(
+  email: string | null | undefined,
+  subject: string | null | undefined,
+  body: string,
+): string | null {
+  const trimmed = email?.trim();
+  if (!trimmed || !trimmed.includes('@')) return null;
+  const safeSubject = (subject?.trim() || 'Penawaran Kerja Sama B2B').slice(0, 180);
+  const safeBody = body.trim().slice(0, 1500);
+  return `mailto:${trimmed}?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(safeBody)}`;
 }
 
 function getTestEmailStatusLabel(status: unknown): {
@@ -119,7 +136,21 @@ export function InboxPage() {
       payload && typeof payload.whatsappPreviewUrl === 'string'
         ? payload.whatsappPreviewUrl
         : null;
-    const waUrl = payloadWaUrl ?? buildFallbackWaUrl(item.lead?.phone, item.draft_message);
+    const waUrl =
+      payloadWaUrl ??
+      buildFallbackWaUrl(
+        item.lead?.whatsapp_number ?? item.lead?.phone,
+        item.draft_message,
+      );
+    const payloadMailtoUrl =
+      payload && typeof payload.mailtoUrl === 'string' ? payload.mailtoUrl : null;
+    const mailtoUrl =
+      payloadMailtoUrl ??
+      buildFallbackMailtoUrl(item.lead?.email, item.subject, item.draft_message);
+    const phoneType =
+      (payload && typeof payload.phoneType === 'string' ? payload.phoneType : null) ??
+      item.lead?.phone_type ??
+      detectPhoneType(item.lead?.whatsapp_number ?? item.lead?.phone);
     const emailMeta = getTestEmailStatusLabel(payload?.testEmailStatus);
     const jsonOpen = Boolean(expandedJson[item.id]);
     const companyName = item.lead?.company_name ?? 'Mitra B2B';
@@ -185,11 +216,20 @@ export function InboxPage() {
                   variant="secondary"
                   className="min-h-[38px] rounded-full sm:min-h-[34px]"
                   disabled
-                  title="Nomor telepon mitra tidak tersedia untuk tautan WhatsApp"
+                  title="Nomor WhatsApp mitra belum tersedia"
                 >
-                  <span>Tanpa Nomor Telepon</span>
+                  <span>{phoneType === 'LANDLINE' ? 'Telepon Kabel' : 'Tanpa Nomor WA'}</span>
                 </Button>
               )
+            ) : null}
+
+            {item.approval_status === 'SENT' && mailtoUrl ? (
+              <Button asChild size="sm" variant="secondary" className="min-h-[38px] rounded-full sm:min-h-[34px]">
+                <a href={mailtoUrl}>
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Buka Email</span>
+                </a>
+              </Button>
             ) : null}
 
             {payload ? (

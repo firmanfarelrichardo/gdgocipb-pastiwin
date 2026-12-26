@@ -248,6 +248,10 @@ export async function seedWorkspace(
       address: 'Jl. Soekarno Hatta Km 7, Bandar Lampung',
       contact_info_json: {
         phone: '0721-555123',
+        office_phone: '0721-555123',
+        whatsapp_number: '0812-7215-5123',
+        email: 'pengadaan@farmanusantara.co.id',
+        pic_name: 'Ibu Rina (Manajer Pengadaan)',
         website: 'https://farmanusantara.co.id',
       },
       raw_place_data_json: {
@@ -308,6 +312,10 @@ export async function seedWorkspace(
       address: 'Jl. Antasari No. 42, Bandar Lampung',
       contact_info_json: {
         phone: '0721-778901',
+        office_phone: '0721-778901',
+        whatsapp_number: '0813-7789-0100',
+        email: 'sales@medikalampung.id',
+        pic_name: 'Pak Hendra (Sales B2B)',
         website: 'https://medikalampung.id',
       },
       raw_place_data_json: {
@@ -356,6 +364,68 @@ export async function seedWorkspace(
         recommended_angle: 'Tekankan kebutuhan stok obat generik dan vitamin secara terjadwal.',
       },
       status: 'CONTACTED',
+      is_custom: false,
+    },
+    {
+      workspace_id: workspaceId,
+      last_run_id: sampleRunId,
+      place_id: 'sim_pbf_lampung_shortlist_04',
+      company_name: 'PT Sinar Pharma Mandiri',
+      category: 'Pedagang Besar Farmasi',
+      city: 'Bandar Lampung',
+      address: 'Jl. ZA Pagar Alam No. 118, Bandar Lampung',
+      contact_info_json: {
+        phone: '0721-482100',
+        office_phone: '0721-482100',
+        website: 'https://sinarpharma.co.id',
+      },
+      raw_place_data_json: {
+        businessStatus: 'OPERATIONAL',
+        rating: 4.6,
+        userRatingCount: 27,
+      },
+      data_source: 'SIMULATED_FALLBACK',
+      qualification_score: 84,
+      rubric_evaluation_json: {
+        passed_hard_filters: true,
+        failed_filter_reason: null,
+        score_threshold: 65,
+        criteria_scores: [
+          {
+            criterion_id: 'c1',
+            criterion_name: 'Kesesuaian Pabrik/PBF',
+            max_weight: 35,
+            awarded_score: 31,
+            evidence: 'PBF resmi penyalur obat generik & alkes di wilayah Bandar Lampung.',
+          },
+          {
+            criterion_id: 'c2',
+            criterion_name: 'Reputasi & Ulasan',
+            max_weight: 25,
+            awarded_score: 21,
+            evidence: 'Rating 4.6 dari 27 ulasan mitra klinik dan apotek.',
+          },
+          {
+            criterion_id: 'c3',
+            criterion_name: 'Kelengkapan Kontak Resmi',
+            max_weight: 25,
+            awarded_score: 19,
+            evidence: 'Memiliki telepon kabel kantor 0721-482100 dan situs sinarpharma.co.id.',
+          },
+          {
+            criterion_id: 'c4',
+            criterion_name: 'Wilayah Lampung',
+            max_weight: 15,
+            awarded_score: 13,
+            evidence: 'Berlokasi di Jl. ZA Pagar Alam No. 118, Bandar Lampung.',
+          },
+        ],
+        executive_summary:
+          'PBF aktif di Bandar Lampung yang telah dipilih manusia untuk dilanjutkan ke Document Studio (kontak masih telepon kabel kantor).',
+        recommended_angle:
+          'Tawarkan kerja sama suplai bulanan dan lengkapi nomor WhatsApp/email PIC sebelum kirim.',
+      },
+      status: 'SHORTLISTED',
       is_custom: false,
     },
     {
@@ -450,7 +520,13 @@ export async function seedWorkspace(
   for (const lead of leadUpsert.data) {
     const leadId = String(lead.id);
     const status = String(lead.status);
-    if (status === 'DISQUALIFIED' || existingProposalByLead.has(leadId)) {
+    if (
+      status === 'DISQUALIFIED' ||
+      status === 'SHORTLISTED' ||
+      status === 'QUALIFIED' ||
+      status === 'REJECTED_BY_USER' ||
+      existingProposalByLead.has(leadId)
+    ) {
       continue;
     }
 

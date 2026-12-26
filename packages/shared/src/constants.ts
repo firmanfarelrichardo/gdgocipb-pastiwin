@@ -115,6 +115,35 @@ export const DEFAULT_AI_PROPOSAL_PRICE_RANGES = {
   Enterprise: { minIdr: 10_000_000, maxIdr: 25_000_000 },
 } as const;
 
+export type PhoneType = 'MOBILE_WA' | 'LANDLINE' | 'MISSING';
+
+/**
+ * Deteksi tipe nomor telepon Indonesia:
+ * - MOBILE_WA: nomor seluler 08xx / 628xx / +628xx (9-15 digit) yang kompatibel dengan WhatsApp.
+ * - LANDLINE: nomor telepon kabel kantor berawalan kode area (021, 022, 031, 0721, dll.) atau non-seluler.
+ * - MISSING: kosong atau kurang dari 7 digit valid.
+ */
+export function detectPhoneType(phone: string | null | undefined): PhoneType {
+  if (!phone) return 'MISSING';
+  let digits = phone.replace(/\D/g, '');
+  if (digits.length < 7) return 'MISSING';
+
+  if (digits.startsWith('0062')) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith('628') || digits.startsWith('08') || (digits.startsWith('8') && digits.length >= 9 && digits.length <= 13)) {
+    const normalized = digits.startsWith('62')
+      ? digits
+      : digits.startsWith('0')
+        ? `62${digits.slice(1)}`
+        : `62${digits}`;
+    if (normalized.length >= 10 && normalized.length <= 15) {
+      return 'MOBILE_WA';
+    }
+  }
+  return 'LANDLINE';
+}
+
 export interface DemoPreset {
   id: 'preset-apotek-pbf' | 'preset-kafe-kopi' | 'preset-dev-umkm';
   title: string;

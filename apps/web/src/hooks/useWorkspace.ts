@@ -55,6 +55,8 @@ function normalizePartialWorkspace(
     owner_name: partial.owner_name ?? 'Pengguna Demo',
     contact_info: partial.contact_info ?? '-',
     test_email: partial.test_email ?? null,
+    business_context_json: partial.business_context_json,
+    chat_persona_config_json: partial.chat_persona_config_json,
     byok_enabled: partial.byok_enabled ?? false,
     byok_provider: partial.byok_provider ?? null,
     byok_api_key_masked: partial.byok_api_key_masked ?? null,

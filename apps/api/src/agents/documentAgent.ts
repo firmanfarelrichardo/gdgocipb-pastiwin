@@ -10,6 +10,7 @@ import {
   type SseAgentEvent,
 } from '@temuinrekan/shared';
 import { requireSupabaseAdmin } from '../config/supabase.js';
+import { buildBusinessContextBlock } from '../lib/businessContextPrompt.js';
 import {
   DOCX_MIME_TYPE,
   PDF_MIME_TYPE,
@@ -314,25 +315,27 @@ export async function runDocumentAgent(
         year: 'numeric',
       });
 
+      const businessContextBlock = buildBusinessContextBlock(params.workspace);
       const userPrompt = [
         'MODE: FILLED_DOCX',
         `Tanggal hari ini: ${todayId}`,
         `Tujuan kerja sama pengguna: ${params.goalPrompt}`,
-        `Profil Pengirim: ${JSON.stringify({
-          business_name: params.workspace.business_name,
-          business_type: params.workspace.business_type,
-          owner_name: params.workspace.owner_name,
-          contact_info: params.workspace.contact_info,
-        })}`,
+        businessContextBlock,
         `Profil Mitra Target: ${JSON.stringify({
           company_name: params.lead.company_name,
           category: params.lead.category,
           city: params.lead.city,
           address: params.lead.address,
           qualification_score: params.lead.qualification_score,
+          pic_name:
+            typeof params.lead.contact_info_json?.pic_name === 'string'
+              ? params.lead.contact_info_json.pic_name
+              : undefined,
         })}`,
-        `Ringkasan Audit: ${params.audit.executive_summary}`,
+        `Ringkasan Audit Mitra: ${params.audit.executive_summary}`,
         `Sudut Penawaran: ${params.audit.recommended_angle}`,
+        `Bukti Audit Kriteria: ${JSON.stringify(params.audit.criteria_scores)}`,
+        'INSTRUKSI KHUSUS: Isi seluruh variabel template dengan menggabungkan fakta nyata perusahaan pengirim (KONTEKS PERUSAHAAN PENGIRIM) dan hasil riset mitra target di atas. Jangan mengarang klaim di luar fakta pengirim.',
         `Daftar placeholder yang WAJIB diisi semuanya (gunakan nama key persis sama): ${JSON.stringify(placeholders)}`,
         'Kembalikan JSON dengan format { "variables": { "<key>": "<nilai non-kosong>" } }.',
       ].join('\n');
@@ -387,15 +390,11 @@ export async function runDocumentAgent(
 
   // MODE 3: AI_PDF (Generate Proposal PDF bermerek bisnis dari nol)
   const priceRanges = DEFAULT_AI_PROPOSAL_PRICE_RANGES;
+  const businessContextBlock = buildBusinessContextBlock(params.workspace);
   const userPrompt = [
     'MODE: AI_PDF',
     `Tujuan kerja sama pengguna: ${params.goalPrompt}`,
-    `Profil Pengirim: ${JSON.stringify({
-      business_name: params.workspace.business_name,
-      business_type: params.workspace.business_type,
-      owner_name: params.workspace.owner_name,
-      contact_info: params.workspace.contact_info,
-    })}`,
+    businessContextBlock,
     `Profil Mitra Target: ${JSON.stringify({
       company_name: params.lead.company_name,
       category: params.lead.category,
@@ -406,8 +405,8 @@ export async function runDocumentAgent(
     `Ringkasan Audit: ${params.audit.executive_summary}`,
     `Sudut Penawaran: ${params.audit.recommended_angle}`,
     `Bukti Kriteria: ${JSON.stringify(params.audit.criteria_scores)}`,
-    `Rentang harga paket default (gunakan kecuali pengguna menyebut anggaran lain): Basic Rp ${priceRanges.Basic.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Basic.maxIdr.toLocaleString('id-ID')}, Pro Rp ${priceRanges.Pro.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Pro.maxIdr.toLocaleString('id-ID')}, Enterprise Rp ${priceRanges.Enterprise.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Enterprise.maxIdr.toLocaleString('id-ID')}.`,
-    'Susun 3 paket tepat berurutan (Basic, Pro, Enterprise) masing-masing minimal 2 deliverables, identified_gaps (2-4 poin), proposed_solutions (2-4 poin), dan pilih 1 recommended_tier.',
+    `Rentang harga paket default (gunakan kecuali konteks bisnis atau pengguna menyebut anggaran lain): Basic Rp ${priceRanges.Basic.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Basic.maxIdr.toLocaleString('id-ID')}, Pro Rp ${priceRanges.Pro.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Pro.maxIdr.toLocaleString('id-ID')}, Enterprise Rp ${priceRanges.Enterprise.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Enterprise.maxIdr.toLocaleString('id-ID')}.`,
+    'Susun 3 paket tepat berurutan (Basic, Pro, Enterprise) masing-masing minimal 2 deliverables yang selaras dengan KONTEKS PERUSAHAAN PENGIRIM, identified_gaps (2-4 poin), proposed_solutions (2-4 poin), dan pilih 1 recommended_tier.',
   ].join('\n');
 
   const llmRes = await deps.generateJson({

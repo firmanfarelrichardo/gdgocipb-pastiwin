@@ -272,3 +272,47 @@ test('auth register, auth login, test-llm, summary, and reset endpoints match AP
     assert.equal(summary.counts.pendingApprovals, 1);
   });
 });
+
+test('v2 business_context_json and chat_persona_config_json seed and partial merge cleanly via PATCH /settings', async () => {
+  await withWorkspaceApi(async (baseUrl) => {
+    const loginRes = await fetch(`${baseUrl}/api/workspace/judge-login`, { method: 'POST' });
+    assert.equal(loginRes.status, 200);
+    const session = WorkspaceAuthSessionResponseSchema.parse(await loginRes.json());
+    assert.equal(session.workspace.business_context_json?.business_role, 'BUYER');
+    assert.ok((session.workspace.business_context_json?.knowledge_facts.length ?? 0) >= 3);
+    assert.equal(session.workspace.chat_persona_config_json?.tone, 'RAMAH_PROFESIONAL');
+
+    // Partial update of business_context_json & chat_persona_config_json should preserve untouched fields
+    const patchRes = await fetch(`${baseUrl}/api/workspace/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        [WORKSPACE_HEADER]: session.workspaceId,
+      },
+      body: JSON.stringify({
+        business_context_json: {
+          operating_region: 'Bandar Lampung, Metro, dan Palembang',
+        },
+        chat_persona_config_json: {
+          response_length: 'SINGKAT',
+          custom_instructions: 'Sapa dengan Bapak/Ibu dan selalu tawarkan katalog.',
+        },
+      }),
+    });
+
+    assert.equal(patchRes.status, 200);
+    const updated = WorkspaceSettingsResponseSchema.parse(await patchRes.json());
+    assert.equal(
+      updated.workspace.business_context_json?.operating_region,
+      'Bandar Lampung, Metro, dan Palembang',
+    );
+    assert.equal(updated.workspace.business_context_json?.business_role, 'BUYER');
+    assert.ok((updated.workspace.business_context_json?.knowledge_facts.length ?? 0) >= 3);
+    assert.equal(updated.workspace.chat_persona_config_json?.response_length, 'SINGKAT');
+    assert.equal(updated.workspace.chat_persona_config_json?.tone, 'RAMAH_PROFESIONAL');
+    assert.match(
+      updated.workspace.chat_persona_config_json?.custom_instructions ?? '',
+      /katalog/i,
+    );
+  });
+});

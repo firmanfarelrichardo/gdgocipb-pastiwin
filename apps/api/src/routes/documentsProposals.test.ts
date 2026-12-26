@@ -3,11 +3,13 @@ import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import {
   ApiErrorPayloadSchema,
+  GenerateProposalsResponseSchema,
   ProposalDetailResponseSchema,
   UploadDocumentResponseSchema,
   WORKSPACE_HEADER,
   type ProposalListItem,
 } from '@temuinrekan/shared';
+import type { LeadRecord } from '../agents/pipeline.js';
 import { createApp } from '../app.js';
 import {
   DOCX_MIME_TYPE,
@@ -223,6 +225,128 @@ test('GET /api/proposals, /:id, and /:id/file?workspaceId= support cross-domain 
       assert.equal(bundledRes.headers.get('content-type'), DOCX_MIME_TYPE);
       const bytes = await bundledRes.arrayBuffer();
       assert.ok(bytes.byteLength > 500);
+    },
+  );
+});
+
+test('POST /api/proposals/generate builds Phase 2 docs + multi-channel outreach drafts and validates mode rules', async () => {
+  const lead1: LeadRecord = {
+    id: '11111111-1111-4111-8111-111111111111',
+    workspace_id: MOCK_WORKSPACE.id,
+    last_run_id: null,
+    place_id: 'place_1',
+    company_name: 'PT Farma Nusantara Lampung',
+    category: 'PBF',
+    city: 'Bandar Lampung',
+    address: 'Jl. Soekarno Hatta No. 88',
+    contact_info_json: { phone: '0721-555123', whatsapp_number: '0812-1111-2222' },
+    raw_place_data_json: {},
+    data_source: 'SIMULATED_DIRECTORY',
+    qualification_score: 88,
+    rubric_evaluation_json: {
+      executive_summary: 'Distributor resmi aktif dan bereputasi baik.',
+      recommended_angle: 'Tawarkan kontrak pengadaan rutin apotek.',
+    },
+    status: 'SHORTLISTED',
+    is_custom: false,
+  };
+  const lead2: LeadRecord = {
+    ...lead1,
+    id: '22222222-2222-4222-8222-222222222222',
+    company_name: 'PT Sinar Pharma Mandiri',
+    qualification_score: 79,
+  };
+
+  const docReadyIds: string[] = [];
+  const generatedChannels: Array<{ leadId: string; channel: string }> = [];
+
+  await withServer(
+    (app) => {
+      app.use(
+        '/api/proposals',
+        createProposalsRouter({
+          lookupWorkspace: async (id) => (id === MOCK_WORKSPACE.id ? MOCK_WORKSPACE : null),
+          getLeadsByIds: async (_wsId, ids) =>
+            [lead1, lead2].filter((lead) => ids.includes(lead.id)),
+          markLeadDocReady: async (_wsId, leadId) => {
+            docReadyIds.push(leadId);
+          },
+          runDocumentAgentFn: async (params) => ({
+            proposal: {
+              id: `prop-${params.lead.id.slice(0, 8)}`,
+              workspace_id: params.workspace.id,
+              lead_id: params.lead.id,
+              doc_mode: params.docMode,
+              template_variables_json: { nama_mitra: params.lead.company_name },
+              structured_content_json: null,
+              file_url: '/templates/template_kerjasama_apotek.docx',
+              file_mime_type: DOCX_MIME_TYPE,
+            },
+            usage: { promptTokens: 50, completionTokens: 20, estimatedCostIdr: 0.5 },
+          }),
+          runOutreachAgentFn: async (params) => {
+            generatedChannels.push({ leadId: params.lead.id, channel: params.channel });
+            return {
+              outreach: {
+                id: `out-${params.lead.id.slice(0, 4)}-${params.channel}`,
+                workspace_id: params.workspace.id,
+                lead_id: params.lead.id,
+                proposal_id: params.proposal.id,
+                channel: params.channel,
+                subject: params.channel === 'EMAIL' ? 'Penawaran B2B' : null,
+                draft_message: 'Halo mitra, berikut dokumen kerja sama resmi kami.',
+                approval_status: 'PENDING_APPROVAL',
+                revision_count: 0,
+                rejection_note: null,
+                approved_by: null,
+                sent_at: null,
+                sandbox_payload_json: null,
+              },
+              usage: { promptTokens: 40, completionTokens: 15, estimatedCostIdr: 0.4 },
+            };
+          },
+        }),
+      );
+    },
+    async (baseUrl) => {
+      // 1. Missing uploadedDocId & useDefaultTemplate: false for FILLED_DOCX -> 400 VALIDATION_ERROR
+      const badRes = await fetch(`${baseUrl}/api/proposals/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          [WORKSPACE_HEADER]: MOCK_WORKSPACE.id,
+        },
+        body: JSON.stringify({
+          leadIds: [lead1.id],
+          docMode: 'FILLED_DOCX',
+          useDefaultTemplate: false,
+          channels: ['WHATSAPP'],
+        }),
+      });
+      assert.equal(badRes.status, 400);
+      assert.equal(ApiErrorPayloadSchema.parse(await badRes.json()).error.code, 'VALIDATION_ERROR');
+
+      // 2. Multi-channel generation for 2 shortlisted leads + 1 missing lead -> partial resilience
+      const okRes = await fetch(`${baseUrl}/api/proposals/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          [WORKSPACE_HEADER]: MOCK_WORKSPACE.id,
+        },
+        body: JSON.stringify({
+          leadIds: [lead1.id, lead2.id, '33333333-3333-4333-8333-333333333333'],
+          docMode: 'FILLED_DOCX',
+          useDefaultTemplate: true,
+          channels: ['WHATSAPP', 'EMAIL'],
+        }),
+      });
+      assert.equal(okRes.status, 200);
+      const parsed = GenerateProposalsResponseSchema.parse(await okRes.json());
+      assert.equal(parsed.generatedCount, 2);
+      assert.equal(parsed.failedCount, 1);
+      assert.equal(parsed.stagedOutreachCount, 4);
+      assert.equal(docReadyIds.length, 2);
+      assert.equal(generatedChannels.length, 4);
     },
   );
 });

@@ -5,13 +5,18 @@ import {
   BatchApproveOutreachRequestSchema,
   MAX_OUTREACH_REVISIONS,
   RejectOutreachRequestSchema,
+  UpdateLeadContactRequestSchema,
   UpdateOutreachRequestSchema,
+  detectPhoneType,
   type ApprovalStatus,
   type ApproveResultItem,
   type DocMode,
+  type EmailTargetMode,
   type OutreachQueueItem,
+  type PhoneType,
   type ProposalLeadMeta,
   type TestEmailStatus,
+  type UpdateLeadContactRequest,
 } from '@temuinrekan/shared';
 import { Router } from 'express';
 import { Resend } from 'resend';
@@ -60,6 +65,11 @@ export interface OutreachRouteDeps {
     outreachId: string,
     patch: { draft_message: string; subject?: string | null },
   ) => Promise<OutreachQueueItem | null>;
+  updateLeadContact: (
+    workspaceId: string,
+    leadId: string,
+    patch: UpdateLeadContactRequest,
+  ) => Promise<boolean>;
   claimPendingForApproval: (
     workspaceId: string,
     outreachId: string,
@@ -118,44 +128,97 @@ export function normalizeWhatsAppPreviewUrl(
 }
 
 /**
+ * Menyusun tautan mailto: untuk membuka email client pengguna secara langsung
+ * dengan penerima, subjek, dan isi pesan (+ tautan dokumen) sudah terisi.
+ */
+export function buildMailtoUrl(
+  email: string | null | undefined,
+  subject: string | null | undefined,
+  body: string,
+): string | null {
+  const trimmed = email?.trim();
+  if (!trimmed || !trimmed.includes('@')) return null;
+  const safeSubject = (subject?.trim() || 'Penawaran Kerja Sama B2B').slice(0, 180);
+  const safeBody = body.trim().slice(0, 1500);
+  return `mailto:${trimmed}?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(safeBody)}`;
+}
+
+/**
  * FR-03 Architectural Hard Lock:
  * Fungsi pengiriman sandbox HANYA hidup di route HTTP terverifikasi persetujuan manusia.
- * Tidak pernah didaftarkan di toolRegistry.ts dan tidak pernah mengirim ke email bisnis Google Places.
+ * Tidak pernah didaftarkan di toolRegistry.ts dan tidak pernah mengirim cold-blast
+ * ke email scraping Google Places — pengiriman Resend hanya ke test_email atau email
+ * yang diinput manual secara eksplisit oleh pengguna.
  */
 async function dispatchToSandbox(params: {
   item: OutreachQueueItem;
   workspace: WorkspaceRecord;
   sendToTestEmail: boolean;
+  emailTargetMode?: EmailTargetMode;
   deps: Pick<OutreachRouteDeps, 'resendApiKey' | 'resendFromEmail' | 'sendResendEmail'>;
 }): Promise<{
   whatsappPreviewUrl: string | null;
+  mailtoUrl: string | null;
+  phoneType: PhoneType;
   testEmailStatus: TestEmailStatus;
   sandboxPayload: Record<string, unknown>;
 }> {
-  const { item, workspace, sendToTestEmail, deps } = params;
-  const whatsappPreviewUrl = normalizeWhatsAppPreviewUrl(
-    item.lead?.phone,
-    item.draft_message,
-  );
+  const { item, workspace, sendToTestEmail, emailTargetMode, deps } = params;
+  const effectiveEmailMode: EmailTargetMode =
+    emailTargetMode ?? (sendToTestEmail ? 'TEST_EMAIL' : 'SKIP');
+
+  const explicitWa = item.lead?.whatsapp_number?.trim() || null;
+  const fallbackPhone = item.lead?.phone?.trim() || item.lead?.office_phone?.trim() || null;
+  const preferredPhone = explicitWa ?? fallbackPhone;
+  const phoneType: PhoneType = detectPhoneType(preferredPhone);
+
+  // Prioritas: nomor WA yang diisi user; fallback ke phone hanya jika terdeteksi nomor seluler WA.
+  const whatsappPreviewUrl = explicitWa
+    ? normalizeWhatsAppPreviewUrl(explicitWa, item.draft_message)
+    : phoneType === 'MOBILE_WA'
+      ? normalizeWhatsAppPreviewUrl(fallbackPhone, item.draft_message)
+      : null;
+
+  const baseSubject =
+    item.subject ||
+    `Penawaran Kerja Sama B2B ${workspace.business_name} untuk ${item.lead?.company_name ?? 'Mitra'}`;
+
+  const targetEmail =
+    effectiveEmailMode === 'LEAD_EMAIL'
+      ? item.lead?.email?.trim() || null
+      : effectiveEmailMode === 'TEST_EMAIL'
+        ? workspace.test_email?.trim() || null
+        : null;
+
+  const mailtoRecipient =
+    item.lead?.email?.trim() ||
+    (effectiveEmailMode === 'TEST_EMAIL' ? workspace.test_email?.trim() || null : null);
+  const mailtoUrl = buildMailtoUrl(mailtoRecipient, baseSubject, item.draft_message);
 
   let testEmailStatus: TestEmailStatus = 'SKIPPED';
   let emailNote: string | undefined;
 
-  if (sendToTestEmail && workspace.test_email) {
+  if (effectiveEmailMode !== 'SKIP' && targetEmail) {
     const apiKey = deps.resendApiKey;
     const fromEmail =
       deps.resendFromEmail ?? 'TemuinRekan Sandbox <onboarding@resend.dev>';
     const subject =
-      item.subject ||
-      `[Sandbox Test] Penawaran B2B ${workspace.business_name} untuk ${item.lead?.company_name ?? 'Mitra'}`;
+      effectiveEmailMode === 'TEST_EMAIL'
+        ? item.subject ||
+          `[Sandbox Test] Penawaran B2B ${workspace.business_name} untuk ${item.lead?.company_name ?? 'Mitra'}`
+        : baseSubject;
+    const text =
+      effectiveEmailMode === 'TEST_EMAIL'
+        ? `${item.draft_message}\n\n---\nSalinan uji Sandbox TemuinRekan (hanya dikirim ke test_email pemilik workspace, tidak ke mitra eksternal).`
+        : item.draft_message;
 
     if (apiKey) {
       try {
         await deps.sendResendEmail({
-          to: workspace.test_email,
+          to: targetEmail,
           from: fromEmail,
           subject,
-          text: `${item.draft_message}\n\n---\nSalinan uji Sandbox TemuinRekan (hanya dikirim ke test_email pemilik workspace, tidak ke mitra eksternal).`,
+          text,
           apiKey,
         });
         testEmailStatus = 'SENT_VIA_RESEND';
@@ -170,24 +233,31 @@ async function dispatchToSandbox(params: {
       testEmailStatus = 'SIMULATED_EMAIL_LOGGED';
       emailNote = 'RESEND_API_KEY kosong; dicatat di Sandbox Inbox.';
     }
+  } else if (effectiveEmailMode === 'LEAD_EMAIL' && !targetEmail) {
+    emailNote = 'Email mitra belum diisi; gunakan tombol Edit Kontak untuk melengkapi email mitra.';
   }
 
   const dispatchedAt = new Date().toISOString();
   const sandboxPayload: Record<string, unknown> = {
     sandboxStatus: 'DELIVERED_TO_SANDBOX',
     testEmailStatus,
+    emailTargetMode: effectiveEmailMode,
     whatsappPreviewUrl,
+    mailtoUrl,
+    phoneType,
     channel: item.channel,
     companyName: item.lead?.company_name ?? 'Mitra B2B',
-    recipientPhone: item.lead?.phone ?? null,
-    targetTestEmail: sendToTestEmail ? workspace.test_email : null,
+    recipientPhone: preferredPhone,
+    recipientEmail: item.lead?.email ?? null,
+    targetEmail,
+    targetTestEmail: effectiveEmailMode === 'TEST_EMAIL' ? workspace.test_email : null,
     proposalId: item.proposal_id,
     proposalFileUrl: item.proposal?.file_url ?? null,
     dispatchedAt,
     ...(emailNote ? { note: emailNote } : {}),
   };
 
-  return { whatsappPreviewUrl, testEmailStatus, sandboxPayload };
+  return { whatsappPreviewUrl, mailtoUrl, phoneType, testEmailStatus, sandboxPayload };
 }
 
 function deriveProposalFileName(fileUrl: string, docMode: DocMode): string {
@@ -205,13 +275,25 @@ function normalizeLeadMeta(row: Record<string, unknown> | undefined): ProposalLe
     row.contact_info_json && typeof row.contact_info_json === 'object'
       ? (row.contact_info_json as Record<string, unknown>)
       : {};
+  const phone = typeof contact.phone === 'string' ? contact.phone : null;
+  const officePhone = typeof contact.office_phone === 'string' ? contact.office_phone : null;
+  const whatsappNumber =
+    typeof contact.whatsapp_number === 'string' ? contact.whatsapp_number : null;
+  const email = typeof contact.email === 'string' ? contact.email : null;
+  const picName = typeof contact.pic_name === 'string' ? contact.pic_name : null;
+
   return {
     id: String(row.id),
     company_name: String(row.company_name ?? 'Mitra B2B'),
     category: String(row.category ?? 'Bisnis B2B'),
     city: String(row.city ?? '-'),
     address: typeof row.address === 'string' ? row.address : null,
-    phone: typeof contact.phone === 'string' ? contact.phone : null,
+    phone,
+    office_phone: officePhone,
+    whatsapp_number: whatsappNumber,
+    email,
+    pic_name: picName,
+    phone_type: detectPhoneType(whatsappNumber ?? phone ?? officePhone),
     qualification_score:
       row.qualification_score !== undefined ? Number(row.qualification_score) : undefined,
     status: typeof row.status === 'string' ? row.status : undefined,
@@ -398,6 +480,61 @@ function createSupabaseOutreachDeps(): OutreachRouteDeps {
       const enriched = await enrichRows(workspaceId, [data as Record<string, unknown>]);
       return enriched[0] ?? null;
     },
+    async updateLeadContact(workspaceId, leadId, patch) {
+      if (!UUID_REGEX.test(leadId)) return false;
+      const supabase = requireSupabaseAdmin();
+      const { data: leadRow, error: readErr } = await supabase
+        .from('leads')
+        .select('id, contact_info_json')
+        .eq('id', leadId)
+        .eq('workspace_id', workspaceId)
+        .maybeSingle();
+
+      if (readErr || !leadRow) {
+        return false;
+      }
+
+      const currentContact =
+        leadRow.contact_info_json && typeof leadRow.contact_info_json === 'object'
+          ? { ...(leadRow.contact_info_json as Record<string, unknown>) }
+          : {};
+
+      // Jaga nomor kantor asli pada office_phone agar bukti audit tidak hilang
+      if (
+        !currentContact.office_phone &&
+        typeof currentContact.phone === 'string' &&
+        detectPhoneType(currentContact.phone) === 'LANDLINE'
+      ) {
+        currentContact.office_phone = currentContact.phone;
+      }
+
+      if (patch.whatsapp_number !== undefined) {
+        currentContact.whatsapp_number = patch.whatsapp_number;
+      }
+      if (patch.office_phone !== undefined) {
+        currentContact.office_phone = patch.office_phone;
+      }
+      if (patch.email !== undefined) {
+        currentContact.email = patch.email;
+      }
+      if (patch.pic_name !== undefined) {
+        currentContact.pic_name = patch.pic_name;
+      }
+
+      const { error: updateErr } = await supabase
+        .from('leads')
+        .update({
+          contact_info_json: currentContact,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', leadId)
+        .eq('workspace_id', workspaceId);
+
+      if (updateErr) {
+        throw new AppError(500, 'INTERNAL_ERROR', 'Gagal memperbarui kontak mitra.');
+      }
+      return true;
+    },
     // FR-04 Optimistic Locking: klaim atomik PENDING_APPROVAL -> APPROVED
     async claimPendingForApproval(workspaceId, outreachId) {
       if (!UUID_REGEX.test(outreachId)) return null;
@@ -537,6 +674,30 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
     }
   });
 
+  // 2a. PATCH /api/outreach/:id/contact (inline edit kontak WA/Email/PIC mitra di Approval Gate)
+  router.patch('/:id/contact', requireWs, async (req, res, next) => {
+    try {
+      const outreachId = String(req.params.id ?? '');
+      const payload = UpdateLeadContactRequestSchema.parse(req.body ?? {});
+      const workspaceId = req.workspaceId!;
+
+      const existing = await deps.getOutreachById(workspaceId, outreachId);
+      if (!existing) {
+        throw new AppError(404, 'NOT_FOUND', 'Draf outreach tidak ditemukan.');
+      }
+
+      const updatedLead = await deps.updateLeadContact(workspaceId, existing.lead_id, payload);
+      if (!updatedLead) {
+        throw new AppError(404, 'NOT_FOUND', 'Data mitra terkait draf ini tidak ditemukan.');
+      }
+
+      const refreshed = await deps.getOutreachById(workspaceId, outreachId);
+      res.status(200).json(refreshed ?? existing);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // 2. PATCH /api/outreach/:id (edit manual sebelum disetujui)
   router.patch('/:id', requireWs, async (req, res, next) => {
     try {
@@ -603,6 +764,7 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
           item: claimed,
           workspace,
           sendToTestEmail: payload.sendToTestEmail,
+          emailTargetMode: payload.emailTargetMode,
           deps,
         });
 
@@ -620,6 +782,8 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
           id: claimed.id,
           approval_status: 'SENT',
           whatsappPreviewUrl: dispatched.whatsappPreviewUrl,
+          mailtoUrl: dispatched.mailtoUrl,
+          phoneType: dispatched.phoneType,
           sandboxStatus: 'DELIVERED_TO_SANDBOX',
           testEmailStatus: dispatched.testEmailStatus,
         });
@@ -659,6 +823,7 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
         item: claimed,
         workspace,
         sendToTestEmail: payload.sendToTestEmail,
+        emailTargetMode: payload.emailTargetMode,
         deps,
       });
 
@@ -680,6 +845,8 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
             id: claimed.id,
             approval_status: 'SENT',
             whatsappPreviewUrl: dispatched.whatsappPreviewUrl,
+            mailtoUrl: dispatched.mailtoUrl,
+            phoneType: dispatched.phoneType,
             sandboxStatus: 'DELIVERED_TO_SANDBOX',
             testEmailStatus: dispatched.testEmailStatus,
           },

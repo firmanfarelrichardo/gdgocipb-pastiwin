@@ -16,21 +16,22 @@ const LEAD_STATUS_MAP: Record<
 > = {
   NEW: { label: 'Baru', variant: 'plain' },
   QUALIFIED: { label: 'Lolos', variant: 'pastelSage' },
+  SHORTLISTED: { label: 'Dipilih', variant: 'pastelSky' },
+  REJECTED_BY_USER: { label: 'Diabaikan', variant: 'plain' },
   DISQUALIFIED: { label: 'Gugur', variant: 'danger' },
   DOC_READY: { label: 'Dokumen Siap', variant: 'pastelSky' },
   CONTACTED: { label: 'Dihubungi', variant: 'pastelLavender' },
   FAILED: { label: 'Gagal', variant: 'danger' },
 };
 
-const RUN_STATUS_MAP: Record<RunStatus, { label: string; dot: string; text: string }> = {
-  RUNNING: { label: 'Berjalan', dot: 'bg-status-infoText', text: 'text-status-infoText' },
-  COMPLETED: { label: 'Selesai', dot: 'bg-status-routeText', text: 'text-status-routeText' },
-  PARTIAL_SUCCESS: {
-    label: 'Parsial',
-    dot: 'bg-status-cautionText',
-    text: 'text-status-cautionText',
-  },
-  FAILED: { label: 'Gagal', dot: 'bg-status-dangerText', text: 'text-status-dangerText' },
+const RUN_STATUS_MAP: Record<
+  RunStatus,
+  { label: string; variant: 'pastelSky' | 'pastelSage' | 'pastelButter' | 'danger' }
+> = {
+  RUNNING: { label: 'Berjalan', variant: 'pastelSky' },
+  COMPLETED: { label: 'Selesai', variant: 'pastelSage' },
+  PARTIAL_SUCCESS: { label: 'Parsial', variant: 'pastelButter' },
+  FAILED: { label: 'Gagal', variant: 'danger' },
 };
 
 const DOC_MODE_MAP: Record<
@@ -68,15 +69,7 @@ export function LeadStatusBadge({ status }: { status: LeadStatus }) {
 
 export function RunStatusDot({ status }: { status: RunStatus }) {
   const meta = RUN_STATUS_MAP[status];
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.text}`}>
-      <span
-        className={`h-2 w-2 rounded-full ${meta.dot} ${status === 'RUNNING' ? 'animate-pulse' : ''}`}
-        aria-hidden="true"
-      />
-      <span>{meta.label}</span>
-    </span>
-  );
+  return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }
 
 export function DocModeBadge({ mode }: { mode: DocMode }) {

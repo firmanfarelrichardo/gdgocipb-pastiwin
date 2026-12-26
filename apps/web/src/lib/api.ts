@@ -137,7 +137,7 @@ export interface ApiFetchOptions<T = unknown>
   body?: BodyInit | Record<string, unknown> | unknown[] | null;
   workspaceId?: string | null;
   baseUrl?: string;
-  schema?: z.ZodType<T>;
+  schema?: z.ZodType<T, z.ZodTypeDef, unknown>;
   fetchImpl?: typeof fetch;
 }
 

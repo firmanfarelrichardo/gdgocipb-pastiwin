@@ -1,13 +1,23 @@
 import path from 'node:path';
 import {
+  GenerateProposalsRequestSchema,
+  MAX_PIPELINE_CONCURRENCY,
+  PartnerAuditSchema,
   ProposalListQuerySchema,
+  detectPhoneType,
   type DocMode,
+  type GenerateProposalsItemResult,
+  type PartnerAudit,
   type ProposalDetailResponse,
   type ProposalLeadMeta,
   type ProposalListItem,
 } from '@temuinrekan/shared';
 import { Router } from 'express';
+import { runDocumentAgent } from '../agents/documentAgent.js';
+import { runOutreachAgent } from '../agents/outreachAgent.js';
+import type { LeadRecord } from '../agents/pipeline.js';
 import { requireSupabaseAdmin } from '../config/supabase.js';
+import { normalizeBusinessContext } from '../lib/businessContextPrompt.js';
 import {
   DOCX_MIME_TYPE,
   PDF_MIME_TYPE,
@@ -18,6 +28,7 @@ import {
   createWorkspaceMiddleware,
   lookupWorkspaceInSupabase,
   type WorkspaceLookupFn,
+  type WorkspaceRecord,
 } from '../middleware/workspace.js';
 
 const UUID_REGEX =
@@ -30,8 +41,99 @@ export interface ProposalsRouteDeps {
     workspaceId: string,
     proposalId: string,
   ) => Promise<ProposalDetailResponse | null>;
+  getLeadsByIds: (workspaceId: string, leadIds: string[]) => Promise<LeadRecord[]>;
+  markLeadDocReady: (workspaceId: string, leadId: string) => Promise<void>;
+  runDocumentAgentFn: typeof runDocumentAgent;
+  runOutreachAgentFn: typeof runOutreachAgent;
   createSignedStorageUrl: (bucket: string, storagePath: string) => Promise<string>;
   loadBundledTemplate: typeof loadBundledTemplateFile;
+}
+
+async function runWithConcurrencyLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  async function next(): Promise<void> {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx] as T, idx);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => next());
+  await Promise.all(workers);
+  return results;
+}
+
+function buildAuditFromLead(lead: LeadRecord): PartnerAudit {
+  const parsed = PartnerAuditSchema.safeParse(lead.rubric_evaluation_json);
+  if (parsed.success) {
+    return parsed.data;
+  }
+
+  const raw = lead.rubric_evaluation_json ?? {};
+  const executiveSummary =
+    typeof raw.executive_summary === 'string' && raw.executive_summary.trim().length >= 10
+      ? raw.executive_summary.trim()
+      : `${lead.company_name} (${lead.category}) di ${lead.city} dipilih manusia untuk tahap penawaran kerja sama dengan skor audit ${lead.qualification_score}/100.`;
+  const recommendedAngle =
+    typeof raw.recommended_angle === 'string' && raw.recommended_angle.trim().length >= 10
+      ? raw.recommended_angle.trim()
+      : `Tawarkan skema kemitraan B2B resmi yang selaras dengan profil operasional ${lead.company_name} di ${lead.city}.`;
+  const rawCriteria = Array.isArray(raw.criteria_scores) ? raw.criteria_scores : [];
+  const criteriaScores =
+    rawCriteria.length > 0
+      ? rawCriteria
+          .map((item) => {
+            if (!item || typeof item !== 'object') return null;
+            const rec = item as Record<string, unknown>;
+            return {
+              criterion_id: String(rec.criterion_id ?? 'fit'),
+              criterion_name: String(rec.criterion_name ?? 'Kesesuaian Mitra B2B'),
+              max_weight: Math.max(1, Number(rec.max_weight ?? rec.max_points ?? 100)),
+              awarded_score: Math.max(
+                0,
+                Number(rec.awarded_score ?? rec.earned_points ?? lead.qualification_score),
+              ),
+              evidence: String(rec.evidence ?? `Skor kualifikasi ${lead.qualification_score}/100.`),
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+      : [
+          {
+            criterion_id: 'human_shortlist',
+            criterion_name: 'Seleksi Manusia (Shortlist)',
+            max_weight: 100,
+            awarded_score: Math.max(0, Math.min(100, lead.qualification_score)),
+            evidence: `Kandidat ${lead.company_name} telah diverifikasi dan dipilih manusia untuk lanjut pembuatan dokumen.`,
+          },
+        ];
+
+  return {
+    passed_hard_filters: true,
+    failed_filter_reason: null,
+    criteria_scores: criteriaScores,
+    executive_summary: executiveSummary,
+    recommended_angle: recommendedAngle,
+  };
+}
+
+function deriveGoalContext(workspace: WorkspaceRecord, explicitGoal?: string): string {
+  if (explicitGoal && explicitGoal.trim().length > 0) {
+    return explicitGoal.trim();
+  }
+  const ctx = normalizeBusinessContext(workspace.business_context_json);
+  const parts = [
+    `Penawaran kerja sama B2B dari ${workspace.business_name} (${workspace.business_type}).`,
+    ctx.business_summary ? `Profil usaha: ${ctx.business_summary}` : '',
+    ctx.ideal_partner_criteria ? `Kriteria mitra: ${ctx.ideal_partner_criteria}` : '',
+  ].filter(Boolean);
+  return parts.join(' ');
 }
 
 function deriveFileName(
@@ -62,13 +164,25 @@ function normalizeLeadMeta(row: Record<string, unknown> | undefined): ProposalLe
     row.contact_info_json && typeof row.contact_info_json === 'object'
       ? (row.contact_info_json as Record<string, unknown>)
       : {};
+  const phone = typeof contact.phone === 'string' ? contact.phone : null;
+  const officePhone = typeof contact.office_phone === 'string' ? contact.office_phone : null;
+  const whatsappNumber =
+    typeof contact.whatsapp_number === 'string' ? contact.whatsapp_number : null;
+  const email = typeof contact.email === 'string' ? contact.email : null;
+  const picName = typeof contact.pic_name === 'string' ? contact.pic_name : null;
+
   return {
     id: String(row.id),
     company_name: String(row.company_name ?? 'Mitra B2B'),
     category: String(row.category ?? 'Bisnis B2B'),
     city: String(row.city ?? '-'),
     address: typeof row.address === 'string' ? row.address : null,
-    phone: typeof contact.phone === 'string' ? contact.phone : null,
+    phone,
+    office_phone: officePhone,
+    whatsapp_number: whatsappNumber,
+    email,
+    pic_name: picName,
+    phone_type: detectPhoneType(whatsappNumber ?? phone ?? officePhone),
     qualification_score:
       row.qualification_score !== undefined ? Number(row.qualification_score) : undefined,
     status: typeof row.status === 'string' ? row.status : undefined,
@@ -227,6 +341,67 @@ function createSupabaseProposalsDeps(): ProposalsRouteDeps {
         extracted_text: extractedText,
       };
     },
+    async getLeadsByIds(workspaceId, leadIds) {
+      const validIds = leadIds.filter((id) => UUID_REGEX.test(id));
+      if (validIds.length === 0) return [];
+      const supabase = requireSupabaseAdmin();
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .eq('workspace_id', workspaceId)
+        .in('id', validIds);
+
+      if (error) {
+        throw new AppError(500, 'INTERNAL_ERROR', 'Gagal memuat daftar mitra untuk pembuatan dokumen.');
+      }
+
+      return (data ?? []).map((raw) => {
+        const row = raw as Record<string, unknown>;
+        return {
+          id: String(row.id),
+          workspace_id: String(row.workspace_id),
+          last_run_id: row.last_run_id ? String(row.last_run_id) : null,
+          place_id: row.place_id ? String(row.place_id) : null,
+          company_name: String(row.company_name ?? 'Mitra B2B'),
+          category: String(row.category ?? 'Bisnis B2B'),
+          city: String(row.city ?? '-'),
+          address: typeof row.address === 'string' ? row.address : null,
+          contact_info_json:
+            row.contact_info_json && typeof row.contact_info_json === 'object'
+              ? (row.contact_info_json as Record<string, unknown>)
+              : {},
+          raw_place_data_json:
+            row.raw_place_data_json && typeof row.raw_place_data_json === 'object'
+              ? (row.raw_place_data_json as Record<string, unknown>)
+              : {},
+          data_source: (row.data_source as LeadRecord['data_source']) ?? 'SIMULATED_DIRECTORY',
+          qualification_score: Number(row.qualification_score ?? 0),
+          rubric_evaluation_json:
+            row.rubric_evaluation_json && typeof row.rubric_evaluation_json === 'object'
+              ? (row.rubric_evaluation_json as Record<string, unknown>)
+              : {},
+          status: (row.status as LeadRecord['status']) ?? 'SHORTLISTED',
+          is_custom: Boolean(row.is_custom),
+        };
+      });
+    },
+    async markLeadDocReady(workspaceId, leadId) {
+      const supabase = requireSupabaseAdmin();
+      const { error } = await supabase
+        .from('leads')
+        .update({
+          status: 'DOC_READY',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', leadId)
+        .eq('workspace_id', workspaceId);
+
+      if (error) {
+        throw new AppError(500, 'INTERNAL_ERROR', 'Gagal memperbarui status mitra ke DOC_READY.');
+      }
+    },
+    runDocumentAgentFn: runDocumentAgent,
+    runOutreachAgentFn: runOutreachAgent,
     async createSignedStorageUrl(bucket, storagePath) {
       const supabase = requireSupabaseAdmin();
       const { data, error } = await supabase.storage
@@ -260,6 +435,113 @@ export function createProposalsRouter(customDeps?: Partial<ProposalsRouteDeps>):
   const requireWsAllowQuery = createWorkspaceMiddleware({
     allowQueryParam: true,
     lookupWorkspace: deps.lookupWorkspace,
+  });
+
+  // Phase 2 Document & Outreach Studio: buat dokumen + antrekan draf multi-kanal untuk mitra pilihan manusia
+  router.post('/generate', requireWs, async (req, res, next) => {
+    try {
+      const payload = GenerateProposalsRequestSchema.parse(req.body);
+      const workspace = req.workspace!;
+      const uniqueLeadIds = Array.from(new Set(payload.leadIds));
+      const uniqueChannels = Array.from(new Set(payload.channels));
+
+      const foundLeads = await deps.getLeadsByIds(workspace.id, uniqueLeadIds);
+      if (foundLeads.length === 0) {
+        throw new AppError(
+          404,
+          'NOT_FOUND',
+          'Tidak ada mitra yang ditemukan pada workspace ini untuk daftar ID yang dipilih.',
+        );
+      }
+
+      const foundMap = new Map(foundLeads.map((lead) => [lead.id, lead]));
+      const goalPrompt = deriveGoalContext(workspace, payload.goalContext);
+      const noopEmit = () => {};
+
+      const processedResults = await runWithConcurrencyLimit(
+        uniqueLeadIds,
+        MAX_PIPELINE_CONCURRENCY,
+        async (leadId): Promise<GenerateProposalsItemResult> => {
+          const lead = foundMap.get(leadId);
+          if (!lead) {
+            return {
+              leadId,
+              companyName: 'Mitra Tidak Ditemukan',
+              status: 'FAILED',
+              outreachIds: [],
+              error: 'Mitra tidak ditemukan pada workspace ini.',
+            };
+          }
+
+          try {
+            const audit = buildAuditFromLead(lead);
+            const docRes = await deps.runDocumentAgentFn(
+              {
+                workspace,
+                lead,
+                audit,
+                goalPrompt,
+                docMode: payload.docMode,
+                uploadedDocId: payload.uploadedDocId ?? undefined,
+              },
+              noopEmit,
+            );
+
+            await deps.markLeadDocReady(workspace.id, lead.id);
+
+            const outreachIds: string[] = [];
+            for (const channel of uniqueChannels) {
+              const outreachRes = await deps.runOutreachAgentFn(
+                {
+                  workspace,
+                  lead,
+                  audit,
+                  proposal: docRes.proposal,
+                  channel,
+                },
+                noopEmit,
+              );
+              outreachIds.push(outreachRes.outreach.id);
+            }
+
+            return {
+              leadId: lead.id,
+              companyName: lead.company_name,
+              status: 'GENERATED',
+              proposalId: docRes.proposal.id,
+              outreachIds,
+            };
+          } catch (err) {
+            return {
+              leadId: lead.id,
+              companyName: lead.company_name,
+              status: 'FAILED',
+              outreachIds: [],
+              error:
+                err instanceof Error
+                  ? err.message
+                  : 'Gagal membuat dokumen atau draf penawaran.',
+            };
+          }
+        },
+      );
+
+      const generatedCount = processedResults.filter((r) => r.status === 'GENERATED').length;
+      const failedCount = processedResults.length - generatedCount;
+      const stagedOutreachCount = processedResults.reduce(
+        (sum, r) => sum + r.outreachIds.length,
+        0,
+      );
+
+      res.status(200).json({
+        generatedCount,
+        failedCount,
+        stagedOutreachCount,
+        results: processedResults,
+      });
+    } catch (err) {
+      next(err);
+    }
   });
 
   router.get('/', requireWs, async (req, res, next) => {

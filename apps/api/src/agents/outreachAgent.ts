@@ -8,6 +8,7 @@ import {
 } from '@temuinrekan/shared';
 import { env } from '../config/env.js';
 import { requireSupabaseAdmin } from '../config/supabase.js';
+import { buildBusinessContextBlock } from '../lib/businessContextPrompt.js';
 import { AppError } from '../lib/errors.js';
 import {
   generateStructuredJson,
@@ -167,17 +168,24 @@ export async function runOutreachAgent(
   };
 
   const docSummary = resolveDocContextSummary(params.proposal, params.docSummaryText);
+  const businessContextBlock = buildBusinessContextBlock(params.workspace);
+  const picName =
+    typeof params.lead.contact_info_json?.pic_name === 'string' &&
+    params.lead.contact_info_json.pic_name.trim().length > 0
+      ? params.lead.contact_info_json.pic_name.trim()
+      : null;
+
   const userPrompt = [
     `KANAL: ${params.channel}`,
-    `Pengirim: ${params.workspace.business_name} (${params.workspace.business_type}), PIC: ${params.workspace.owner_name}, Kontak: ${params.workspace.contact_info}`,
-    `Calon Mitra: ${params.lead.company_name} (${params.lead.category}, ${params.lead.city})`,
+    businessContextBlock,
+    `Calon Mitra: ${params.lead.company_name} (${params.lead.category}, ${params.lead.city})${picName ? ` | PIC: ${picName}` : ''}`,
     `Skor Audit: ${params.lead.qualification_score}/100`,
     `Ringkasan Audit: ${params.audit.executive_summary}`,
     `Sudut Penawaran: ${params.audit.recommended_angle}`,
     `Ringkasan Dokumen (${params.proposal.doc_mode}): ${docSummary}`,
     params.channel === 'WHATSAPP'
-      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, subject HARUS null, tanpa URL palsu.'
-      : 'Aturan kanal: EMAIL maksimal 160 kata, wajib sertakan subject singkat profesional, tanpa URL palsu.',
+      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, ikuti Gaya Komunikasi Bawaan pengirim, subject HARUS null, tanpa URL palsu.'
+      : 'Aturan kanal: EMAIL maksimal 160 kata, ikuti Gaya Komunikasi Bawaan pengirim, wajib sertakan subject singkat profesional, tanpa URL palsu.',
   ].join('\n');
 
   const llmRes = await deps.generateJson({
@@ -253,9 +261,10 @@ export async function reviseOutreachDraft(
   }
 
   const generateJson = customDeps.generateJson ?? generateStructuredJson;
+  const businessContextBlock = buildBusinessContextBlock(params.workspace);
   const userPrompt = [
     `KANAL: ${params.channel}`,
-    `Pengirim: ${params.workspace.business_name} (${params.workspace.owner_name} | ${params.workspace.contact_info})`,
+    businessContextBlock,
     `Calon Mitra: ${params.companyName} (${params.city})`,
     params.previousSubject ? `Subject sebelumnya: ${params.previousSubject}` : '',
     `Draf sebelumnya:\n${params.previousDraft}`,
