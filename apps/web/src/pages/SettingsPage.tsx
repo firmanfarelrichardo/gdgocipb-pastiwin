@@ -2,7 +2,6 @@ import {
   BYOK_PROVIDERS,
   BYOK_PROVIDER_CATALOG,
   ChatPersonaExampleItemSchema,
-  SYSTEM_DEFAULT_MODELS,
   TestLlmResponseSchema,
   WorkspaceSettingsResponseSchema,
   type BusinessRole,
@@ -22,8 +21,8 @@ import {
   Loader2,
   MessageSquareText,
   Plus,
-  RotateCcw,
   ShieldCheck,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -51,6 +50,17 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
 
 const PersonaExamplesResponseSchema = z.array(ChatPersonaExampleItemSchema);
+
+const SYSTEM_PROVIDERS = ['gemini', 'deepseek'] as const;
+type SystemProvider = (typeof SYSTEM_PROVIDERS)[number];
+
+function ensureModelInList(models: readonly string[], current: string): string[] {
+  const trimmed = current.trim();
+  if (!trimmed || models.includes(trimmed)) {
+    return [...models];
+  }
+  return [trimmed, ...models];
+}
 
 const ROLE_OPTIONS: Array<{ id: BusinessRole; label: string }> = [
   { id: 'BUYER', label: 'Cari Pemasok / Vendor (Buyer)' },
@@ -114,13 +124,22 @@ export function SettingsPage() {
   const [isLoadingExamples, setIsLoadingExamples] = useState(false);
   const [chatMemoryAvailable, setChatMemoryAvailable] = useState(true);
 
-  // Tab 3: BYOK
+  // Tab 3: Sumber AI & BYOK
+  const [aiSourceMode, setAiSourceMode] = useState<'SYSTEM' | 'BYOK'>('SYSTEM');
+  const [systemProvider, setSystemProvider] = useState<SystemProvider>('gemini');
+  const [systemReasoningModel, setSystemReasoningModel] = useState<string>(
+    BYOK_PROVIDER_CATALOG.gemini.defaultReasoningModel,
+  );
+  const [systemFastModel, setSystemFastModel] = useState<string>(
+    BYOK_PROVIDER_CATALOG.gemini.defaultFastModel,
+  );
+
   const [byokProvider, setByokProvider] = useState<ByokProvider>('openai');
   const [byokApiKey, setByokApiKey] = useState('');
-  const [byokReasoningModel, setByokReasoningModel] = useState(
+  const [byokReasoningModel, setByokReasoningModel] = useState<string>(
     BYOK_PROVIDER_CATALOG.openai.defaultReasoningModel,
   );
-  const [byokFastModel, setByokFastModel] = useState(
+  const [byokFastModel, setByokFastModel] = useState<string>(
     BYOK_PROVIDER_CATALOG.openai.defaultFastModel,
   );
 
@@ -160,6 +179,20 @@ export function SettingsPage() {
       setChatGoal(persona.default_goal);
       setChatInstructions(persona.custom_instructions);
       setForbiddenRules(persona.forbidden_rules ?? []);
+    }
+
+    setAiSourceMode(workspace.byok_enabled ? 'BYOK' : 'SYSTEM');
+
+    const sysProv: SystemProvider =
+      workspace.byok_provider === 'deepseek' ? 'deepseek' : 'gemini';
+    const sysCatalog = BYOK_PROVIDER_CATALOG[sysProv];
+    setSystemProvider(sysProv);
+    if (!workspace.byok_enabled && workspace.byok_provider === sysProv) {
+      setSystemReasoningModel(workspace.byok_reasoning_model ?? sysCatalog.defaultReasoningModel);
+      setSystemFastModel(workspace.byok_fast_model ?? sysCatalog.defaultFastModel);
+    } else {
+      setSystemReasoningModel(sysCatalog.defaultReasoningModel);
+      setSystemFastModel(sysCatalog.defaultFastModel);
     }
 
     const provider: ByokProvider = workspace.byok_provider ?? 'openai';
@@ -229,7 +262,15 @@ export function SettingsPage() {
     }
   };
 
-  const handleProviderChange = (nextProvider: ByokProvider) => {
+  const handleSystemProviderChange = (nextProvider: SystemProvider) => {
+    const catalog = BYOK_PROVIDER_CATALOG[nextProvider];
+    setSystemProvider(nextProvider);
+    setSystemReasoningModel(catalog.defaultReasoningModel);
+    setSystemFastModel(catalog.defaultFastModel);
+    setByokError(null);
+  };
+
+  const handleByokProviderChange = (nextProvider: ByokProvider) => {
     const catalog = BYOK_PROVIDER_CATALOG[nextProvider];
     setByokProvider(nextProvider);
     setByokReasoningModel(catalog.defaultReasoningModel);
@@ -356,14 +397,20 @@ export function SettingsPage() {
   const handleSaveByok = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspaceId) return;
+    if (!byokApiKey.trim() && !workspace?.byok_api_key_masked) {
+      setByokError('Masukkan API Key Anda terlebih dahulu untuk mengaktifkan mode API Key Sendiri.');
+      return;
+    }
+
     setByokError(null);
     setIsSavingByok(true);
     try {
+      const catalog = BYOK_PROVIDER_CATALOG[byokProvider];
       const body: Record<string, unknown> = {
         byok_enabled: true,
         byok_provider: byokProvider,
-        byok_reasoning_model: byokReasoningModel.trim() || null,
-        byok_fast_model: byokFastModel.trim() || null,
+        byok_reasoning_model: byokReasoningModel.trim() || catalog.defaultReasoningModel,
+        byok_fast_model: byokFastModel.trim() || catalog.defaultFastModel,
       };
       if (byokApiKey.trim()) {
         body.byok_api_key = byokApiKey.trim();
@@ -377,7 +424,7 @@ export function SettingsPage() {
       });
       setByokApiKey('');
       await refreshWorkspace();
-      toast.success(`BYOK aktif menggunakan ${BYOK_PROVIDER_CATALOG[byokProvider].label}.`);
+      toast.success(`API Key Sendiri aktif (${catalog.label}).`);
     } catch (err) {
       const message = isApiClientError(err) ? err.message : 'Gagal menyimpan konfigurasi BYOK.';
       setByokError(message);
@@ -386,29 +433,53 @@ export function SettingsPage() {
     }
   };
 
-  const handleRevertToSystemAi = async () => {
+  const handleSaveSystemAi = async () => {
     if (!workspaceId) return;
     setByokError(null);
     setIsSavingByok(true);
     try {
+      const catalog = BYOK_PROVIDER_CATALOG[systemProvider];
       await apiFetch('/api/workspace/settings', {
         method: 'PATCH',
         workspaceId,
-        body: { byok_enabled: false },
+        body: {
+          byok_enabled: false,
+          byok_provider: systemProvider,
+          byok_reasoning_model: systemReasoningModel.trim() || catalog.defaultReasoningModel,
+          byok_fast_model: systemFastModel.trim() || catalog.defaultFastModel,
+        },
         schema: WorkspaceSettingsResponseSchema,
       });
       setTestResult(null);
+      setAiSourceMode('SYSTEM');
       await refreshWorkspace();
-      toast.success('Sumber AI dikembalikan ke System AI (DeepSeek + fallback Gemini).');
+      toast.success(`AI Sistem aktif menggunakan ${catalog.label}.`);
     } catch (err) {
-      const message = isApiClientError(err) ? err.message : 'Gagal kembali ke System AI.';
+      const message = isApiClientError(err) ? err.message : 'Gagal menyimpan pilihan AI sistem.';
       setByokError(message);
     } finally {
       setIsSavingByok(false);
     }
   };
 
-  const activeCatalog = BYOK_PROVIDER_CATALOG[byokProvider];
+  const systemCatalog = BYOK_PROVIDER_CATALOG[systemProvider];
+  const byokCatalog = BYOK_PROVIDER_CATALOG[byokProvider];
+  const systemReasoningOptions = ensureModelInList(
+    systemCatalog.recommendedReasoningModels,
+    systemReasoningModel,
+  );
+  const systemFastOptions = ensureModelInList(
+    systemCatalog.recommendedFastModels,
+    systemFastModel,
+  );
+  const byokReasoningOptions = ensureModelInList(
+    byokCatalog.recommendedReasoningModels,
+    byokReasoningModel,
+  );
+  const byokFastOptions = ensureModelInList(
+    byokCatalog.recommendedFastModels,
+    byokFastModel,
+  );
 
   if (!workspaceId) {
     return (
@@ -986,91 +1057,110 @@ export function SettingsPage() {
 
           {/* TAB 3: API KEY & BYOK */}
           <TabsContent value="byok">
-            <h2 className="sr-only">Pengaturan API Key dan Model BYOK</h2>
+            <h2 className="sr-only">Pengaturan Sumber AI dan API Key</h2>
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <Card className="min-w-0 lg:col-span-8">
                 <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle>Bring Your Own Key (BYOK)</CardTitle>
-                    {workspace?.byok_enabled ? (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => void handleRevertToSystemAi()}
-                        disabled={isSavingByok || isTestingLlm}
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Kembali ke System AI</span>
-                      </Button>
-                    ) : null}
-                  </div>
+                  <CardTitle>Sumber AI &amp; Bring Your Own Key (BYOK)</CardTitle>
+                  <CardDescription>
+                    Pilih menggunakan AI bawaan sistem atau masukkan API Key pribadi Anda sendiri.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <form onSubmit={(e) => void handleSaveByok(e)} className="space-y-4">
-                    {byokError ? (
-                      <div
-                        role="alert"
-                        className="space-y-3 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
-                      >
-                        <div className="flex items-start gap-2">
-                          <AlertCircle
-                            className="mt-0.5 h-4 w-4 shrink-0"
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                          <p className="min-w-0 break-words">{byokError}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => void handleRevertToSystemAi()}
+                <CardContent className="space-y-5">
+                  <div
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    role="group"
+                    aria-label="Pilihan sumber AI"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={aiSourceMode === 'SYSTEM'}
+                      disabled={isSavingByok || isTestingLlm}
+                      onClick={() => {
+                        setAiSourceMode('SYSTEM');
+                        setByokError(null);
+                      }}
+                      className={`flex min-h-[72px] cursor-pointer items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
+                        aiSourceMode === 'SYSTEM'
+                          ? 'border-primary bg-pastel-sage/55 shadow-surface-1'
+                          : 'border-[rgba(55,53,47,0.1)] bg-white hover:bg-panel-muted'
+                      }`}
+                    >
+                      <Sparkles
+                        className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink-primary">
+                          Disediakan oleh Sistem
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          Pilih Google Gemini atau DeepSeek bawaan tanpa perlu API Key.
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-pressed={aiSourceMode === 'BYOK'}
+                      disabled={isSavingByok || isTestingLlm}
+                      onClick={() => {
+                        setAiSourceMode('BYOK');
+                        setByokError(null);
+                      }}
+                      className={`flex min-h-[72px] cursor-pointer items-start gap-3 rounded-2xl border p-4 text-left transition-all ${
+                        aiSourceMode === 'BYOK'
+                          ? 'border-primary bg-pastel-sage/55 shadow-surface-1'
+                          : 'border-[rgba(55,53,47,0.1)] bg-white hover:bg-panel-muted'
+                      }`}
+                    >
+                      <KeyRound
+                        className="mt-0.5 h-5 w-5 shrink-0 text-primary"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink-primary">
+                          API Key Sendiri (BYOK)
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          Pilih provider LLM dan model sesuai API Key pribadi Anda.
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+
+                  {byokError ? (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
+                    >
+                      <AlertCircle
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <p className="min-w-0 break-words">{byokError}</p>
+                    </div>
+                  ) : null}
+
+                  {aiSourceMode === 'SYSTEM' ? (
+                    <div className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="sys-provider">Provider LLM Sistem</Label>
+                        <Select
+                          value={systemProvider}
+                          onValueChange={(value) =>
+                            handleSystemProviderChange(value as SystemProvider)
+                          }
                           disabled={isSavingByok}
                         >
-                          Kembali ke System AI
-                        </Button>
-                      </div>
-                    ) : null}
-
-                    {testResult ? (
-                      <div
-                        role="status"
-                        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-xs ${
-                          testResult.supportsJson
-                            ? 'border-status-routeBorder bg-status-routeBg/55 text-status-routeText'
-                            : 'border-status-cautionBorder bg-status-cautionBg/60 text-status-cautionText'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2 font-medium">
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0"
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {testResult.supportsJson
-                              ? 'Koneksi valid dan mendukung output JSON terstruktur.'
-                              : 'API Key valid, tetapi model tidak mengembalikan JSON murni.'}
-                          </span>
-                        </span>
-                        <span className="font-mono tabular-nums">{testResult.latencyMs} ms</span>
-                      </div>
-                    ) : null}
-
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="byok-provider">Provider LLM</Label>
-                        <Select
-                          value={byokProvider}
-                          onValueChange={(value) => handleProviderChange(value as ByokProvider)}
-                          disabled={isSavingByok || isTestingLlm}
-                        >
-                          <SelectTrigger id="byok-provider">
-                            <SelectValue placeholder="Pilih provider" />
+                          <SelectTrigger id="sys-provider">
+                            <SelectValue placeholder="Pilih provider sistem" />
                           </SelectTrigger>
                           <SelectContent>
-                            {BYOK_PROVIDERS.map((providerId) => (
+                            {SYSTEM_PROVIDERS.map((providerId) => (
                               <SelectItem key={providerId} value={providerId}>
                                 {BYOK_PROVIDER_CATALOG[providerId].label}
                               </SelectItem>
@@ -1079,121 +1169,235 @@ export function SettingsPage() {
                         </Select>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="byok-api-key">API Key</Label>
-                        <Input
-                          id="byok-api-key"
-                          type="password"
-                          autoComplete="off"
-                          placeholder={
-                            workspace?.byok_api_key_masked
-                              ? `Tersimpan: ${workspace.byok_api_key_masked}`
-                              : activeCatalog.apiKeyPlaceholder
-                          }
-                          value={byokApiKey}
-                          onChange={(e) => {
-                            setByokApiKey(e.target.value);
-                            setTestResult(null);
-                          }}
-                          disabled={isSavingByok || isTestingLlm}
-                        />
-                        {workspace?.byok_api_key_masked ? (
-                          <p className="text-xs text-ink-muted">
-                            Tersimpan:{' '}
-                            <code className="font-mono text-ink-primary">
-                              {workspace.byok_api_key_masked}
-                            </code>
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="sys-reasoning-model">
+                            Model Reasoning (Orchestrator, Auditor, Dokumen)
+                          </Label>
+                          <Select
+                            value={systemReasoningModel}
+                            onValueChange={setSystemReasoningModel}
+                            disabled={isSavingByok}
+                          >
+                            <SelectTrigger id="sys-reasoning-model" className="font-mono text-xs">
+                              <SelectValue placeholder="Pilih model reasoning" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {systemReasoningOptions.map((model) => (
+                                <SelectItem key={model} value={model} className="font-mono text-xs">
+                                  {model}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="byok-reasoning-model">
-                          Model Reasoning (Orchestrator, Auditor, Dokumen)
-                        </Label>
-                        <Input
-                          id="byok-reasoning-model"
-                          className="font-mono text-xs"
-                          value={byokReasoningModel}
-                          onChange={(e) => setByokReasoningModel(e.target.value)}
-                          disabled={isSavingByok || isTestingLlm}
-                        />
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {activeCatalog.recommendedReasoningModels.map((model) => (
-                            <button
-                              key={model}
-                              type="button"
-                              onClick={() => setByokReasoningModel(model)}
-                              className="cursor-pointer rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
-                            >
-                              {model}
-                            </button>
-                          ))}
+                        <div className="space-y-1.5">
+                          <Label htmlFor="sys-fast-model">
+                            Model Fast (Outreach, Revisi &amp; Chat)
+                          </Label>
+                          <Select
+                            value={systemFastModel}
+                            onValueChange={setSystemFastModel}
+                            disabled={isSavingByok}
+                          >
+                            <SelectTrigger id="sys-fast-model" className="font-mono text-xs">
+                              <SelectValue placeholder="Pilih model fast" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {systemFastOptions.map((model) => (
+                                <SelectItem key={model} value={model} className="font-mono text-xs">
+                                  {model}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="byok-fast-model">Model Fast (Outreach, Revisi &amp; Chat)</Label>
-                        <Input
-                          id="byok-fast-model"
-                          className="font-mono text-xs"
-                          value={byokFastModel}
-                          onChange={(e) => setByokFastModel(e.target.value)}
-                          disabled={isSavingByok || isTestingLlm}
-                        />
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {activeCatalog.recommendedFastModels.map((model) => (
-                            <button
-                              key={model}
-                              type="button"
-                              onClick={() => setByokFastModel(model)}
-                              className="cursor-pointer rounded-[6px] border border-[rgba(55,53,47,0.12)] bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-primary/40 hover:bg-brand-tint hover:text-primary-hover"
-                            >
-                              {model}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <Button
+                          type="button"
+                          onClick={() => void handleSaveSystemAi()}
+                          disabled={isSavingByok}
+                        >
+                          {isSavingByok ? (
+                            <>
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Menyimpan...</span>
+                            </>
+                          ) : (
+                            <span>Simpan Pilihan AI Sistem</span>
+                          )}
+                        </Button>
                       </div>
                     </div>
+                  ) : (
+                    <form onSubmit={(e) => void handleSaveByok(e)} className="space-y-4">
+                      {testResult ? (
+                        <div
+                          role="status"
+                          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-xs ${
+                            testResult.supportsJson
+                              ? 'border-status-routeBorder bg-status-routeBg/55 text-status-routeText'
+                              : 'border-status-cautionBorder bg-status-cautionBg/60 text-status-cautionText'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2 font-medium">
+                            <CheckCircle2
+                              className="h-4 w-4 shrink-0"
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {testResult.supportsJson
+                                ? 'Koneksi valid dan mendukung output JSON terstruktur.'
+                                : 'API Key valid, tetapi model tidak mengembalikan JSON murni.'}
+                            </span>
+                          </span>
+                          <span className="font-mono tabular-nums">{testResult.latencyMs} ms</span>
+                        </div>
+                      ) : null}
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => void handleTestConnection()}
-                        disabled={isTestingLlm || isSavingByok}
-                      >
-                        {isTestingLlm ? (
-                          <>
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                            <span>Menguji Koneksi...</span>
-                          </>
-                        ) : (
-                          <span>Test Connection</span>
-                        )}
-                      </Button>
-                      <Button type="submit" disabled={isSavingByok || isTestingLlm}>
-                        {isSavingByok ? (
-                          <>
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                            <span>Menyimpan BYOK...</span>
-                          </>
-                        ) : (
-                          <span>Aktifkan &amp; Simpan BYOK</span>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="byok-provider">Provider LLM</Label>
+                          <Select
+                            value={byokProvider}
+                            onValueChange={(value) =>
+                              handleByokProviderChange(value as ByokProvider)
+                            }
+                            disabled={isSavingByok || isTestingLlm}
+                          >
+                            <SelectTrigger id="byok-provider">
+                              <SelectValue placeholder="Pilih provider" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {BYOK_PROVIDERS.map((providerId) => (
+                                <SelectItem key={providerId} value={providerId}>
+                                  {BYOK_PROVIDER_CATALOG[providerId].label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label htmlFor="byok-api-key">API Key Sendiri</Label>
+                          <Input
+                            id="byok-api-key"
+                            type="password"
+                            autoComplete="off"
+                            placeholder={
+                              workspace?.byok_api_key_masked
+                                ? `Tersimpan: ${workspace.byok_api_key_masked}`
+                                : byokCatalog.apiKeyPlaceholder
+                            }
+                            value={byokApiKey}
+                            onChange={(e) => {
+                              setByokApiKey(e.target.value);
+                              setTestResult(null);
+                            }}
+                            disabled={isSavingByok || isTestingLlm}
+                          />
+                          {workspace?.byok_api_key_masked ? (
+                            <p className="text-xs text-ink-muted">
+                              Tersimpan:{' '}
+                              <code className="font-mono text-ink-primary">
+                                {workspace.byok_api_key_masked}
+                              </code>
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="byok-reasoning-model">
+                            Model Reasoning (Orchestrator, Auditor, Dokumen)
+                          </Label>
+                          <Select
+                            value={byokReasoningModel}
+                            onValueChange={setByokReasoningModel}
+                            disabled={isSavingByok || isTestingLlm}
+                          >
+                            <SelectTrigger id="byok-reasoning-model" className="font-mono text-xs">
+                              <SelectValue placeholder="Pilih model reasoning" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {byokReasoningOptions.map((model) => (
+                                <SelectItem key={model} value={model} className="font-mono text-xs">
+                                  {model}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label htmlFor="byok-fast-model">
+                            Model Fast (Outreach, Revisi &amp; Chat)
+                          </Label>
+                          <Select
+                            value={byokFastModel}
+                            onValueChange={setByokFastModel}
+                            disabled={isSavingByok || isTestingLlm}
+                          >
+                            <SelectTrigger id="byok-fast-model" className="font-mono text-xs">
+                              <SelectValue placeholder="Pilih model fast" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {byokFastOptions.map((model) => (
+                                <SelectItem key={model} value={model} className="font-mono text-xs">
+                                  {model}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => void handleTestConnection()}
+                          disabled={isTestingLlm || isSavingByok}
+                        >
+                          {isTestingLlm ? (
+                            <>
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Menguji Koneksi...</span>
+                            </>
+                          ) : (
+                            <span>Test Connection</span>
+                          )}
+                        </Button>
+                        <Button type="submit" disabled={isSavingByok || isTestingLlm}>
+                          {isSavingByok ? (
+                            <>
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <span>Menyimpan API Key...</span>
+                            </>
+                          ) : (
+                            <span>Aktifkan &amp; Simpan API Key</span>
+                          )}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1201,26 +1405,20 @@ export function SettingsPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2.5">
                     <FeatureIcon name="feature-byok-vault" size={20} />
-                    <span>System AI</span>
+                    <span>Ringkasan AI Aktif</span>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
                   <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
-                    <p className="text-ink-muted">Reasoning</p>
+                    <p className="text-ink-muted">Model Reasoning</p>
                     <p className="mt-0.5 font-mono font-medium text-ink-primary">
-                      {SYSTEM_DEFAULT_MODELS.reasoning}
+                      {aiSourceMode === 'BYOK' ? byokReasoningModel : systemReasoningModel}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
-                    <p className="text-ink-muted">Fast Worker</p>
+                    <p className="text-ink-muted">Model Fast</p>
                     <p className="mt-0.5 font-mono font-medium text-ink-primary">
-                      {SYSTEM_DEFAULT_MODELS.fast}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[rgba(55,53,47,0.06)] bg-white p-3">
-                    <p className="text-ink-muted">Fallback (&gt; 15 dtk)</p>
-                    <p className="mt-0.5 font-mono font-medium text-ink-primary">
-                      {SYSTEM_DEFAULT_MODELS.fallback}
+                      {aiSourceMode === 'BYOK' ? byokFastModel : systemFastModel}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 pt-1 text-ink-muted">
@@ -1229,7 +1427,7 @@ export function SettingsPage() {
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span>Enkripsi AES-256-GCM</span>
+                    <span>API Key pribadi terenkripsi AES-256-GCM</span>
                   </div>
                 </CardContent>
               </Card>

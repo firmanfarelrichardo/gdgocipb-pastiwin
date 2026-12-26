@@ -406,7 +406,9 @@ export async function runDocumentAgent(
     `Sudut Penawaran: ${params.audit.recommended_angle}`,
     `Bukti Kriteria: ${JSON.stringify(params.audit.criteria_scores)}`,
     `Rentang harga paket default (gunakan kecuali konteks bisnis atau pengguna menyebut anggaran lain): Basic Rp ${priceRanges.Basic.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Basic.maxIdr.toLocaleString('id-ID')}, Pro Rp ${priceRanges.Pro.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Pro.maxIdr.toLocaleString('id-ID')}, Enterprise Rp ${priceRanges.Enterprise.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Enterprise.maxIdr.toLocaleString('id-ID')}.`,
-    'Susun 3 paket tepat berurutan (Basic, Pro, Enterprise) masing-masing minimal 2 deliverables yang selaras dengan KONTEKS PERUSAHAAN PENGIRIM, identified_gaps (2-4 poin), proposed_solutions (2-4 poin), dan pilih 1 recommended_tier.',
+    'WAJIB kembalikan HANYA objek JSON dengan nama key PERSIS seperti struktur berikut (jangan ganti nama key):',
+    '{"proposal_title":"string >= 5 karakter","identified_gaps":["poin 1","poin 2"],"proposed_solutions":["solusi 1","solusi 2"],"packages":[{"tier":"Basic","name":"nama paket","price_idr":2500000,"deliverables":["item 1","item 2"]},{"tier":"Pro","name":"nama paket","price_idr":6000000,"deliverables":["item 1","item 2"]},{"tier":"Enterprise","name":"nama paket","price_idr":15000000,"deliverables":["item 1","item 2"]}],"recommended_tier":"Pro"}',
+    'ATURAN KETAT: array "packages" WAJIB berisi tepat 3 objek, "tier" dan "recommended_tier" WAJIB persis salah satu dari "Basic", "Pro", atau "Enterprise" (jangan tambah kata lain), "price_idr" berupa angka bulat positif (bukan string), "identified_gaps" 2-4 poin, "proposed_solutions" 2-4 poin, setiap paket minimal 2 deliverables yang selaras dengan KONTEKS PERUSAHAAN PENGIRIM.',
   ].join('\n');
 
   const llmRes = await deps.generateJson({

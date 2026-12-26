@@ -184,8 +184,8 @@ export async function runOutreachAgent(
     `Sudut Penawaran: ${params.audit.recommended_angle}`,
     `Ringkasan Dokumen (${params.proposal.doc_mode}): ${docSummary}`,
     params.channel === 'WHATSAPP'
-      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, ikuti Gaya Komunikasi Bawaan pengirim, subject HARUS null, tanpa URL palsu.'
-      : 'Aturan kanal: EMAIL maksimal 160 kata, ikuti Gaya Komunikasi Bawaan pengirim, wajib sertakan subject singkat profesional, tanpa URL palsu.',
+      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, ikuti Gaya Komunikasi Bawaan pengirim, subject HARUS null, tanpa URL palsu. Format JSON wajib: {"subject": null, "message_body": "..."}'
+      : 'Aturan kanal: EMAIL maksimal 160 kata, ikuti Gaya Komunikasi Bawaan pengirim, wajib sertakan subject singkat profesional, tanpa URL palsu. Format JSON wajib: {"subject": "...", "message_body": "..."}',
   ].join('\n');
 
   const llmRes = await deps.generateJson({
@@ -270,8 +270,8 @@ export async function reviseOutreachDraft(
     `Draf sebelumnya:\n${params.previousDraft}`,
     `Catatan penolakan / koreksi manusia (WAJIB diikuti seluruhnya):\n${params.rejectionNote}`,
     params.channel === 'WHATSAPP'
-      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, subject HARUS null, tanpa URL palsu.'
-      : 'Aturan kanal: EMAIL maksimal 160 kata, sertakan subject profesional, tanpa URL palsu.',
+      ? 'Aturan kanal: WHATSAPP maksimal 80 kata, subject HARUS null, tanpa URL palsu. Format JSON wajib: {"subject": null, "message_body": "..."}'
+      : 'Aturan kanal: EMAIL maksimal 160 kata, sertakan subject profesional, tanpa URL palsu. Format JSON wajib: {"subject": "...", "message_body": "..."}',
   ]
     .filter(Boolean)
     .join('\n\n');

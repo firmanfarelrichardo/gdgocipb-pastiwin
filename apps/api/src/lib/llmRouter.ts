@@ -33,7 +33,7 @@ export interface GenerateStructuredJsonInput<T> {
   tier: LlmTier;
   systemPrompt: string;
   userPrompt: string;
-  schema: z.ZodType<T>;
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
   config?: LlmRouterRuntimeConfig;
 }
 
@@ -450,6 +450,35 @@ function resolvePrimaryRoute(
 
   const deepseekKey = config.deepseekApiKey ?? env.DEEPSEEK_API_KEY;
   const geminiKey = config.geminiApiKey ?? env.GEMINI_API_KEY;
+  const preferredSystemProvider =
+    workspace.byok_provider === 'gemini' || workspace.byok_provider === 'deepseek'
+      ? workspace.byok_provider
+      : null;
+
+  if (preferredSystemProvider === 'gemini' && geminiKey) {
+    const geminiCatalog = BYOK_PROVIDER_CATALOG.gemini;
+    return {
+      modelSource: 'SYSTEM',
+      provider: 'gemini',
+      apiKey: geminiKey,
+      model:
+        tier === 'REASONING'
+          ? workspace.byok_reasoning_model || geminiCatalog.defaultReasoningModel
+          : workspace.byok_fast_model || geminiCatalog.defaultFastModel,
+    };
+  }
+
+  if (preferredSystemProvider === 'deepseek' && deepseekKey) {
+    return {
+      modelSource: 'SYSTEM',
+      provider: 'deepseek',
+      apiKey: deepseekKey,
+      model:
+        tier === 'REASONING'
+          ? workspace.byok_reasoning_model || SYSTEM_DEFAULT_MODELS.reasoning
+          : workspace.byok_fast_model || SYSTEM_DEFAULT_MODELS.fast,
+    };
+  }
 
   if (deepseekKey) {
     return {

@@ -11,13 +11,38 @@ export const FilledDocxVariablesSchema = z.object({
 });
 export type FilledDocxVariables = z.infer<typeof FilledDocxVariablesSchema>;
 
-export const AiProposalTierSchema = z.enum(['Basic', 'Pro', 'Enterprise']);
+function normalizeProposalTier(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const lower = value.trim().toLowerCase();
+  if (lower.includes('enterprise')) return 'Enterprise';
+  if (lower.includes('basic')) return 'Basic';
+  if (lower === 'pro' || /\bpro\b/.test(lower) || lower.startsWith('pro ')) return 'Pro';
+  return value.trim();
+}
+
+function normalizePositiveIntIdr(value: unknown): unknown {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.round(value);
+  }
+  if (typeof value === 'string') {
+    const digits = value.replace(/[^\d]/g, '');
+    if (digits.length > 0) {
+      return Number.parseInt(digits, 10);
+    }
+  }
+  return value;
+}
+
+export const AiProposalTierSchema = z.preprocess(
+  normalizeProposalTier,
+  z.enum(['Basic', 'Pro', 'Enterprise']),
+);
 export type AiProposalTier = z.infer<typeof AiProposalTierSchema>;
 
 export const AiProposalPackageSchema = z.object({
   tier: AiProposalTierSchema,
   name: z.string().min(2),
-  price_idr: z.number().int().positive(),
+  price_idr: z.preprocess(normalizePositiveIntIdr, z.number().int().positive()),
   deliverables: z.array(z.string().min(3)).min(2),
 });
 export type AiProposalPackage = z.infer<typeof AiProposalPackageSchema>;
