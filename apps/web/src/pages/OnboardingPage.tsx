@@ -3,38 +3,84 @@ import {
   type BusinessRole,
   type CommunicationTone,
 } from '@temuinrekan/shared';
-import { AlertCircle, Loader2, Plus, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Building2,
+  Check,
+  FileCheck2,
+  Loader2,
+  Plus,
+  Sparkles,
+} from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { BrandLogo, FeatureIcon } from '@/components/brand';
+import { BrandLogo } from '@/components/brand';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
+import { cn } from '@/lib/utils';
+
+const STEPS = [
+  { id: 1, title: 'Identitas', icon: Building2 },
+  { id: 2, title: 'Konteks AI', icon: Sparkles },
+  { id: 3, title: 'Gaya & Fakta', icon: BookOpen },
+  { id: 4, title: 'Selesai', icon: Check },
+] as const;
 
 const ROLE_OPTIONS: Array<{ id: BusinessRole; label: string; desc: string }> = [
-  { id: 'BUYER', label: 'Cari Pemasok / Vendor', desc: 'Mencari pabrik, distributor, atau PBF' },
-  { id: 'SELLER', label: 'Tawarkan Jasa / Produk', desc: 'Mencari klien UMKM atau mitra B2B' },
-  { id: 'BOTH', label: 'Kemitraan Dua Arah', desc: 'Membeli sekaligus menawarkan kerja sama' },
+  { id: 'BUYER', label: 'Cari Pemasok', desc: 'Mencari pabrik, distributor, atau PBF' },
+  { id: 'SELLER', label: 'Tawarkan Produk/Jasa', desc: 'Mencari klien UMKM atau mitra B2B' },
+  { id: 'BOTH', label: 'Dua Arah', desc: 'Membeli sekaligus menawarkan kerja sama' },
 ];
 
-const TONE_OPTIONS: Array<{ id: CommunicationTone; label: string }> = [
-  { id: 'PROFESIONAL_HANGAT', label: 'Profesional Hangat' },
-  { id: 'FORMAL', label: 'Formal Korporat' },
-  { id: 'RINGKAS_LANGSUNG', label: 'Ringkas Langsung' },
+const ROLE_LABELS: Record<BusinessRole, string> = {
+  BUYER: 'Pencari Pemasok / Vendor (Buyer)',
+  SELLER: 'Penyedia Produk / Jasa (Seller)',
+  BOTH: 'Kemitraan Dua Arah (Buyer & Seller)',
+};
+
+const TONE_OPTIONS: Array<{ id: CommunicationTone; label: string; desc: string }> = [
+  {
+    id: 'PROFESIONAL_HANGAT',
+    label: 'Profesional Hangat',
+    desc: 'Sopan, ramah, dan meyakinkan untuk B2B lokal.',
+  },
+  {
+    id: 'FORMAL',
+    label: 'Formal Korporat',
+    desc: 'Bahasa baku dan terstruktur untuk instansi atau pabrik besar.',
+  },
+  {
+    id: 'RINGKAS_LANGSUNG',
+    label: 'Ringkas Langsung',
+    desc: 'Padat ke inti penawaran tanpa basa-basi panjang.',
+  },
 ];
+
+const TONE_LABELS: Record<CommunicationTone, string> = {
+  PROFESIONAL_HANGAT: 'Profesional Hangat',
+  FORMAL: 'Formal Korporat',
+  RINGKAS_LANGSUNG: 'Ringkas Langsung',
+};
 
 export function OnboardingPage() {
   const navigate = useNavigate();
   const { workspaceId, workspace, isLoading, refreshWorkspace } = useWorkspace();
 
+  const [step, setStep] = useState<number>(1);
   const [businessName, setBusinessName] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [ownerName, setOwnerName] = useState('');
@@ -76,9 +122,54 @@ export function OnboardingPage() {
     }
   }, [workspace]);
 
+  const total = STEPS.length;
+  const isLast = step === total;
+  const progress = (step / total) * 100;
+
+  const validateStepOne = (): boolean => {
+    if (
+      !businessName.trim() ||
+      !businessType.trim() ||
+      !ownerName.trim() ||
+      !contactInfo.trim()
+    ) {
+      setErrorMessage(
+        'Lengkapi Nama Bisnis, Bidang Usaha, Nama Pemilik/PIC, dan Kontak Resmi terlebih dahulu.',
+      );
+      return false;
+    }
+    setErrorMessage(null);
+    return true;
+  };
+
+  const handleGoToStep = (targetStep: number) => {
+    if (targetStep > 1 && step === 1 && !validateStepOne()) {
+      return;
+    }
+    setErrorMessage(null);
+    setStep(targetStep);
+  };
+
+  const handleNext = () => {
+    if (step === 1 && !validateStepOne()) {
+      return;
+    }
+    setErrorMessage(null);
+    setStep((current) => Math.min(current + 1, total));
+  };
+
+  const handleBack = () => {
+    setErrorMessage(null);
+    setStep((current) => Math.max(current - 1, 1));
+  };
+
   const handleAddFact = () => {
     const cleaned = factDraft.trim();
     if (!cleaned) return;
+    if (knowledgeFacts.includes(cleaned)) {
+      setFactDraft('');
+      return;
+    }
     if (knowledgeFacts.length >= 25) {
       toast.info('Maksimal 25 fakta perusahaan.');
       return;
@@ -91,10 +182,13 @@ export function OnboardingPage() {
     setKnowledgeFacts((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleFinish = async () => {
     if (!workspaceId) {
       setErrorMessage('Belum ada sesi workspace aktif. Masuk terlebih dahulu.');
+      return;
+    }
+    if (!validateStepOne()) {
+      setStep(1);
       return;
     }
 
@@ -102,7 +196,7 @@ export function OnboardingPage() {
     setIsSaving(true);
     try {
       const factsToSave = factDraft.trim()
-        ? [...knowledgeFacts, factDraft.trim()]
+        ? Array.from(new Set([...knowledgeFacts, factDraft.trim()]))
         : knowledgeFacts;
 
       await apiFetch('/api/workspace/settings', {
@@ -127,8 +221,11 @@ export function OnboardingPage() {
         },
         schema: WorkspaceSettingsResponseSchema,
       });
+
       await refreshWorkspace();
-      toast.success('Profil dan konteks bisnis AI berhasil disimpan.');
+      toast.success('Setup Konteks Bisnis AI Selesai', {
+        description: `Workspace "${businessName.trim()}" siap digunakan.`,
+      });
       navigate('/dashboard');
     } catch (err) {
       const message = isApiClientError(err) ? err.message : 'Gagal menyimpan konteks bisnis.';
@@ -146,96 +243,121 @@ export function OnboardingPage() {
         <div className="editorial-grain absolute inset-0 opacity-[0.05]" />
       </div>
 
-      <header className="relative z-10 bg-rail text-rail-ink">
-        <div className="mx-auto flex h-[60px] w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link
-            to="/"
-            className="flex min-w-0 items-center rounded-[8px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <BrandLogo tone="rail" size="sm" />
-          </Link>
-          <Link
-            to="/dashboard"
-            className="inline-flex min-h-[36px] items-center rounded-full bg-white/10 px-3.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
-          >
-            Lewati ke Dashboard
-          </Link>
-        </div>
-      </header>
+      <main className="relative z-10 flex w-full flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
+        <Card className="mx-auto w-full max-w-2xl rounded-[24px] border-[rgba(55,53,47,0.08)] bg-white shadow-surface-2">
+          <CardHeader className="gap-6 p-5 sm:p-7">
+            <div className="flex items-center justify-between gap-4">
+              <Link
+                to="/"
+                className="flex min-w-0 items-center gap-2.5 rounded-[8px] py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                <BrandLogo size="sm" />
+              </Link>
+              <Badge variant="pastelSage" className="shrink-0 font-mono">
+                Langkah {step} dari {total}
+              </Badge>
+            </div>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 items-center px-4 py-8 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
-          className="w-full min-w-0 space-y-6"
-        >
-          <div className="space-y-1.5">
-            <h1 className="font-serif text-[28px] font-medium leading-[1.2] tracking-[-0.02em] sm:text-[34px]">
-              Profil &amp;{' '}
-              <span className="italic text-primary underline decoration-brand-highlight decoration-4 underline-offset-4">
-                konteks bisnis AI
-              </span>
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              Jawaban di sini menjadi acuan seluruh agen AI saat mencari mitra, mengisi dokumen kerja sama, menyusun pesan penawaran, dan membalas chat. Seluruh data dapat diubah kembali di menu Workspace &amp; BYOK.
-            </p>
-          </div>
+            <div className="space-y-3.5">
+              <Progress value={progress} aria-label={`Langkah ${step} dari ${total}`} />
+              <ol className="flex items-center justify-between gap-1">
+                {STEPS.map((s) => {
+                  const active = s.id === step;
+                  const done = s.id < step;
+                  const Icon = s.icon;
+                  return (
+                    <li key={s.id} className="flex flex-1 justify-center">
+                      <button
+                        type="button"
+                        onClick={() => handleGoToStep(s.id)}
+                        aria-current={active ? 'step' : undefined}
+                        className="group flex min-h-[54px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-center transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                      >
+                        <span
+                          className={cn(
+                            'flex h-8 w-8 items-center justify-center rounded-full border text-xs font-medium transition-colors',
+                            active && 'border-primary bg-primary text-white shadow-surface-1',
+                            done && 'border-primary/35 bg-pastel-sage text-primary',
+                            !active &&
+                              !done &&
+                              'border-[rgba(55,53,47,0.14)] bg-white text-ink-muted group-hover:border-primary/40 group-hover:text-ink-primary',
+                          )}
+                        >
+                          {done ? (
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span
+                          className={cn(
+                            'text-xs font-medium',
+                            active ? 'text-ink-primary' : 'text-ink-muted',
+                          )}
+                        >
+                          {s.title}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </CardHeader>
 
-          <section aria-labelledby="onboarding-form-heading">
-            <h2 id="onboarding-form-heading" className="sr-only">
-              Formulir Konteks Bisnis AI
-            </h2>
-            <Card className="shadow-surface-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2.5">
-                  <FeatureIcon name="feature-central-crm" size={22} />
-                  <span>Konfigurasi Awal Perusahaan</span>
-                </CardTitle>
-                <CardDescription>
-                  Lengkapi identitas dasar dan konteks bisnis agar hasil analisis AI akurat sesuai usaha Anda.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {!workspaceId ? (
+          <CardContent className="min-h-[300px] px-5 pb-6 pt-0 sm:px-7">
+            {!workspaceId ? (
+              <div
+                role="alert"
+                className="space-y-3 rounded-2xl border border-status-cautionBorder bg-status-cautionBg/60 p-4 text-sm text-status-cautionText"
+              >
+                <p>
+                  Belum ada sesi workspace aktif. Masuk lewat 1-Click Judge Login atau akun Anda terlebih dahulu.
+                </p>
+                <Button asChild size="sm" className="rounded-full">
+                  <Link to="/login">Buka Halaman Login</Link>
+                </Button>
+              </div>
+            ) : isLoading && !workspace ? (
+              <div className="space-y-4 py-4" role="status" aria-label="Memuat profil workspace">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {errorMessage ? (
                   <div
                     role="alert"
-                    className="space-y-3 rounded-xl border border-status-cautionBorder bg-status-cautionBg/60 p-4 text-sm text-status-cautionText"
+                    className="flex items-start gap-2 rounded-2xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
                   >
-                    <p>
-                      Belum ada sesi workspace aktif. Masuk lewat 1-Click Judge Login atau akun Anda terlebih dahulu.
-                    </p>
-                    <Button asChild size="sm">
-                      <Link to="/login">Buka Halaman Login</Link>
-                    </Button>
+                    <AlertCircle
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <p className="min-w-0 break-words">{errorMessage}</p>
                   </div>
-                ) : isLoading && !workspace ? (
-                  <div className="space-y-4" role="status" aria-label="Memuat profil workspace">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-24 w-full" />
-                  </div>
-                ) : (
-                  <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
-                    {errorMessage ? (
-                      <div
-                        role="alert"
-                        className="flex items-start gap-2 rounded-xl border border-status-dangerBorder bg-status-dangerBg/60 p-3.5 text-sm text-status-dangerText"
-                      >
-                        <AlertCircle
-                          className="mt-0.5 h-4 w-4 shrink-0"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <p className="min-w-0 break-words">{errorMessage}</p>
-                      </div>
-                    ) : null}
+                ) : null}
 
-                    {/* Bagian 1: Identitas & Kontak */}
-                    <div className="space-y-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                        1. Identitas &amp; Kontak Usaha
-                      </p>
+                <motion.div
+                  key={step}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18, ease: [0.2, 0.7, 0.2, 1] }}
+                >
+                  {/* STEP 1: IDENTITAS USAHA */}
+                  {step === 1 ? (
+                    <div className="space-y-5">
+                      <div className="space-y-1">
+                        <h1 className="font-serif text-[22px] font-medium leading-tight tracking-[-0.015em] text-ink-primary">
+                          Ceritakan tentang usaha Anda
+                        </h1>
+                        <p className="text-sm text-ink-muted">
+                          Identitas ini tampil pada kop proposal, surat kerja sama, dan tanda tangan pesan ke calon mitra.
+                        </p>
+                      </div>
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
@@ -262,7 +384,7 @@ export function OnboardingPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
                           <Label htmlFor="onb-owner-name">Nama Pemilik / PIC</Label>
                           <Input
@@ -275,37 +397,46 @@ export function OnboardingPage() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="onb-contact-info">Kontak Resmi</Label>
+                          <Label htmlFor="onb-contact-info">Kontak Resmi (WA / Telepon)</Label>
                           <Input
                             id="onb-contact-info"
                             value={contactInfo}
                             onChange={(e) => setContactInfo(e.target.value)}
-                            placeholder="0812-xxxx-xxxx | email@usaha.id"
+                            placeholder="0812-xxxx-xxxx"
                             required
                             disabled={isSaving}
                           />
                         </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="onb-test-email">Email Uji / Pribadi (Opsional)</Label>
-                          <Input
-                            id="onb-test-email"
-                            type="email"
-                            value={testEmail}
-                            onChange={(e) => setTestEmail(e.target.value)}
-                            placeholder="email@bisnisanda.id"
-                            disabled={isSaving}
-                          />
-                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="onb-test-email">Email Uji / Pribadi (Opsional)</Label>
+                        <Input
+                          id="onb-test-email"
+                          type="email"
+                          value={testEmail}
+                          onChange={(e) => setTestEmail(e.target.value)}
+                          placeholder="email@bisnisanda.id"
+                          disabled={isSaving}
+                        />
+                        <p className="text-xs text-ink-muted">
+                          Digunakan bila Anda ingin menerima salinan uji email dari Batch Approval Gate.
+                        </p>
                       </div>
                     </div>
+                  ) : null}
 
-                    <Separator />
-
-                    {/* Bagian 2: Konteks Bisnis untuk Agen AI */}
-                    <div className="space-y-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                        2. Konteks Bisnis untuk Agen AI
-                      </p>
+                  {/* STEP 2: KONTEKS BISNIS UNTUK AI */}
+                  {step === 2 ? (
+                    <div className="space-y-5">
+                      <div className="space-y-1">
+                        <h1 className="font-serif text-[22px] font-medium leading-tight tracking-[-0.015em] text-ink-primary">
+                          Konteks bisnis untuk Agen AI
+                        </h1>
+                        <p className="text-sm text-ink-muted">
+                          AI memakai informasi ini saat mencari mitra, memberi skor audit, mengisi template .docx, dan menyusun proposal.
+                        </p>
+                      </div>
 
                       <div className="space-y-2">
                         <Label>Peran Usaha Anda</Label>
@@ -319,16 +450,19 @@ export function OnboardingPage() {
                                 aria-pressed={active}
                                 disabled={isSaving}
                                 onClick={() => setBusinessRole(option.id)}
-                                className={`min-h-[54px] cursor-pointer rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                                className={cn(
+                                  'min-h-[60px] cursor-pointer rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
                                   active
-                                    ? 'border-primary bg-pastel-sage/60'
-                                    : 'border-[rgba(55,53,47,0.1)] bg-white hover:bg-panel-muted'
-                                }`}
+                                    ? 'border-primary bg-pastel-sage/60 shadow-surface-1'
+                                    : 'border-[rgba(55,53,47,0.1)] bg-white hover:bg-panel-muted',
+                                )}
                               >
                                 <p className="text-xs font-semibold text-ink-primary">
                                   {option.label}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-ink-muted">{option.desc}</p>
+                                <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">
+                                  {option.desc}
+                                </p>
                               </button>
                             );
                           })}
@@ -337,92 +471,118 @@ export function OnboardingPage() {
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                          <Label htmlFor="onb-summary">Ringkasan Usaha &amp; Produk/Jasa</Label>
-                          <Textarea
-                            id="onb-summary"
-                            rows={3}
-                            value={businessSummary}
-                            onChange={(e) => setBusinessSummary(e.target.value)}
-                            placeholder="Jelaskan produk/jasa yang dijalankan atau dibutuhkan bisnis Anda."
-                            disabled={isSaving}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="onb-value">Keunggulan / Value Proposition</Label>
-                          <Textarea
-                            id="onb-value"
-                            rows={3}
-                            value={valueProposition}
-                            onChange={(e) => setValueProposition(e.target.value)}
-                            placeholder="Alasan mitra tertarik bekerja sama (izin lengkap, order rutin, SLA, dll.)."
-                            disabled={isSaving}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="onb-region">Wilayah Operasi &amp; Target Geografis</Label>
+                          <Label htmlFor="onb-region">Wilayah Operasi &amp; Target</Label>
                           <Input
                             id="onb-region"
                             value={operatingRegion}
                             onChange={(e) => setOperatingRegion(e.target.value)}
-                            placeholder="Contoh: Bandar Lampung dan Provinsi Lampung"
+                            placeholder="Contoh: Bandar Lampung dan Lampung"
                             disabled={isSaving}
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <Label htmlFor="onb-budget">Estimasi Volume / Anggaran Kerja Sama</Label>
+                          <Label htmlFor="onb-budget">Estimasi Volume / Anggaran</Label>
                           <Input
                             id="onb-budget"
                             value={budgetOrOrderRange}
                             onChange={(e) => setBudgetOrOrderRange(e.target.value)}
-                            placeholder="Contoh: Rp 15-50 juta/bulan atau proyek Rp 5-15 juta"
+                            placeholder="Contoh: Rp 15-50 juta/bulan"
                             disabled={isSaving}
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="onb-criteria">Kriteria Mitra Ideal</Label>
+                        <Label htmlFor="onb-summary">Ringkasan Usaha &amp; Produk/Jasa</Label>
                         <Textarea
-                          id="onb-criteria"
+                          id="onb-summary"
                           rows={2}
-                          value={idealPartnerCriteria}
-                          onChange={(e) => setIdealPartnerCriteria(e.target.value)}
-                          placeholder="Syarat utama mitra (mis. pabrik/PBF aktif, rating >= 4.0, pengiriman rutin)."
+                          value={businessSummary}
+                          onChange={(e) => setBusinessSummary(e.target.value)}
+                          placeholder="Jelaskan produk atau jasa utama yang usaha Anda jalankan atau butuhkan."
                           disabled={isSaving}
                         />
                       </div>
 
-                      <div className="space-y-2">
-                        <Label>Gaya Bahasa Komunikasi Bawaan</Label>
-                        <div className="flex flex-wrap gap-2">
-                          {TONE_OPTIONS.map((option) => {
-                            const active = communicationTone === option.id;
-                            return (
-                              <button
-                                key={option.id}
-                                type="button"
-                                aria-pressed={active}
-                                disabled={isSaving}
-                                onClick={() => setCommunicationTone(option.id)}
-                                className={`min-h-[40px] cursor-pointer rounded-full px-4 text-xs font-medium transition-colors sm:min-h-[34px] ${
-                                  active
-                                    ? 'bg-rail text-white'
-                                    : 'bg-panel-muted text-ink-secondary hover:bg-pastel-sage hover:text-rail'
-                                }`}
-                              >
-                                {option.label}
-                              </button>
-                            );
-                          })}
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="onb-value">Keunggulan Usaha</Label>
+                          <Textarea
+                            id="onb-value"
+                            rows={2}
+                            value={valueProposition}
+                            onChange={(e) => setValueProposition(e.target.value)}
+                            placeholder="Izin lengkap, order rutin bulanan, SLA cepat, dll."
+                            disabled={isSaving}
+                          />
                         </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="onb-criteria">Kriteria Mitra Ideal</Label>
+                          <Textarea
+                            id="onb-criteria"
+                            rows={2}
+                            value={idealPartnerCriteria}
+                            onChange={(e) => setIdealPartnerCriteria(e.target.value)}
+                            placeholder="Pabrik/PBF resmi, rating >= 4.0, pengiriman cepat."
+                            disabled={isSaving}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {/* STEP 3: GAYA BAHASA & FAKTA PERUSAHAAN */}
+                  {step === 3 ? (
+                    <div className="space-y-5">
+                      <div className="space-y-1">
+                        <h1 className="font-serif text-[22px] font-medium leading-tight tracking-[-0.015em] text-ink-primary">
+                          Gaya bahasa &amp; fakta perusahaan
+                        </h1>
+                        <p className="text-sm text-ink-muted">
+                          Pilih nada komunikasi bawaan dan masukkan fakta penting agar AI menjawab akurat tanpa mengarang.
+                        </p>
+                      </div>
+
+                      <div className="divide-y divide-[rgba(55,53,47,0.08)] rounded-2xl border border-[rgba(55,53,47,0.1)] bg-white">
+                        {TONE_OPTIONS.map((option) => {
+                          const active = communicationTone === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              aria-pressed={active}
+                              disabled={isSaving}
+                              onClick={() => setCommunicationTone(option.id)}
+                              className={cn(
+                                'flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-3 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
+                                active ? 'bg-pastel-sage/50' : 'hover:bg-panel-muted/60',
+                              )}
+                            >
+                              <div className="space-y-0.5">
+                                <p className="text-sm font-medium text-ink-primary">
+                                  {option.label}
+                                </p>
+                                <p className="text-xs text-ink-muted">{option.desc}</p>
+                              </div>
+                              <span
+                                className={cn(
+                                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                                  active
+                                    ? 'border-primary bg-primary text-white'
+                                    : 'border-[rgba(55,53,47,0.2)] bg-white',
+                                )}
+                                aria-hidden="true"
+                              >
+                                {active ? <Check className="h-3 w-3" /> : null}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="onb-fact-input">
-                          Fakta &amp; Kebijakan Perusahaan (Acuan AI Dokumen &amp; Chat)
+                          Fakta &amp; Kebijakan Resmi Perusahaan (Opsional)
                         </Label>
                         <div className="flex gap-2">
                           <Input
@@ -435,7 +595,7 @@ export function OnboardingPage() {
                                 handleAddFact();
                               }
                             }}
-                            placeholder="Contoh: Jam operasional 08.00-21.00 WIB, izin SIA/SIPA aktif."
+                            placeholder="Contoh: Jam buka 08.00-21.00 WIB, izin SIA/SIPA aktif."
                             disabled={isSaving}
                           />
                           <Button
@@ -443,61 +603,171 @@ export function OnboardingPage() {
                             variant="secondary"
                             onClick={handleAddFact}
                             disabled={isSaving}
+                            className="shrink-0 rounded-xl"
                           >
                             <Plus className="h-4 w-4" aria-hidden="true" />
                             <span>Tambah</span>
                           </Button>
                         </div>
 
-                        {knowledgeFacts.length > 0 ? (
-                          <ul className="space-y-1.5 pt-1">
-                            {knowledgeFacts.map((fact, index) => (
-                              <li
-                                key={`${fact}-${index}`}
-                                className="flex items-center justify-between gap-2 rounded-xl bg-panel-muted px-3 py-2 text-xs text-ink-primary"
+                        <ul className="space-y-2 pt-1">
+                          {knowledgeFacts.map((fact, index) => (
+                            <li
+                              key={`${fact}-${index}`}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(55,53,47,0.08)] bg-panel-muted/60 px-3.5 py-2.5"
+                            >
+                              <span className="flex min-w-0 items-center gap-2 text-xs text-ink-primary sm:text-sm">
+                                <FileCheck2
+                                  className="h-4 w-4 shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
+                                <span className="break-words">{fact}</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveFact(index)}
+                                className="shrink-0 cursor-pointer text-xs font-medium text-ink-muted transition-colors hover:text-status-dangerText"
                               >
-                                <span className="min-w-0 flex-1 break-words">{fact}</span>
-                                <button
-                                  type="button"
-                                  aria-label={`Hapus fakta ${index + 1}`}
-                                  onClick={() => handleRemoveFact(index)}
-                                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white hover:text-status-dangerText"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
+                                Hapus
+                              </button>
+                            </li>
+                          ))}
+                          {knowledgeFacts.length === 0 ? (
+                            <li className="rounded-xl border border-dashed border-[rgba(55,53,47,0.14)] px-4 py-5 text-center text-xs text-ink-muted">
+                              Belum ada fakta ditambahkan. Tambahkan jam operasional, izin legal, atau ketentuan order di atas.
+                            </li>
+                          ) : null}
+                        </ul>
                       </div>
                     </div>
+                  ) : null}
 
-                    <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-                      <Button asChild variant="secondary" disabled={isSaving}>
-                        <Link to="/dashboard">Lewati</Link>
-                      </Button>
-                      <Button type="submit" disabled={isSaving}>
-                        {isSaving ? (
-                          <>
-                            <Loader2
-                              className="h-4 w-4 animate-spin"
-                              strokeWidth={1.75}
-                              aria-hidden="true"
-                            />
-                            <span>Menyimpan Konteks...</span>
-                          </>
-                        ) : (
-                          <span>Simpan Konteks &amp; Masuk Dashboard</span>
-                        )}
-                      </Button>
+                  {/* STEP 4: RINGKASAN & SIMPAN */}
+                  {step === 4 ? (
+                    <div className="space-y-5">
+                      <div className="flex flex-col items-center gap-3 pt-1 text-center">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pastel-sage text-primary">
+                          <Check className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <div className="space-y-1">
+                          <h1 className="font-serif text-[22px] font-medium leading-tight tracking-[-0.015em] text-ink-primary">
+                            Semua siap digunakan
+                          </h1>
+                          <p className="text-sm text-ink-muted">
+                            Tinjau ringkasan konteks bisnis Anda sebelum masuk ke workspace. Data ini dapat diubah kapan saja di Settings.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-panel-muted/60 p-4 sm:p-5">
+                        <dl className="space-y-3 text-sm">
+                          <SummaryRow
+                            label="Nama Bisnis"
+                            value={businessName.trim() || 'Belum diisi'}
+                          />
+                          <Separator />
+                          <SummaryRow
+                            label="Bidang & Peran"
+                            value={`${businessType.trim() || '-'} (${ROLE_LABELS[businessRole]})`}
+                          />
+                          <Separator />
+                          <SummaryRow
+                            label="Pemilik & Kontak"
+                            value={`${ownerName.trim() || '-'} | ${contactInfo.trim() || '-'}`}
+                          />
+                          <Separator />
+                          <SummaryRow
+                            label="Wilayah & Anggaran"
+                            value={
+                              operatingRegion.trim() || budgetOrOrderRange.trim()
+                                ? `${operatingRegion.trim() || '-'} | ${budgetOrOrderRange.trim() || '-'}`
+                                : 'Belum diisi'
+                            }
+                          />
+                          <Separator />
+                          <SummaryRow
+                            label="Gaya Bahasa AI"
+                            value={TONE_LABELS[communicationTone]}
+                          />
+                          <Separator />
+                          <SummaryRow
+                            label="Fakta Perusahaan"
+                            value={`${knowledgeFacts.length} poin tersimpan`}
+                          />
+                        </dl>
+                      </div>
                     </div>
-                  </form>
+                  ) : null}
+                </motion.div>
+              </div>
+            )}
+          </CardContent>
+
+          {workspaceId ? (
+            <CardFooter className="justify-between gap-3 border-t border-[rgba(55,53,47,0.06)] px-5 py-4 sm:px-7">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleBack}
+                disabled={step === 1 || isSaving}
+                className="min-h-[40px] rounded-full px-4 sm:min-h-[38px]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>Kembali</span>
+              </Button>
+
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/dashboard"
+                  className="inline-flex min-h-[38px] items-center px-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink-primary"
+                >
+                  Lewati
+                </Link>
+
+                {isLast ? (
+                  <Button
+                    type="button"
+                    onClick={() => void handleFinish()}
+                    disabled={isSaving}
+                    className="min-h-[40px] rounded-full px-5 sm:min-h-[38px]"
+                  >
+                    {isSaving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Menyimpan...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Simpan &amp; Masuk Dashboard</span>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={isSaving}
+                    className="min-h-[40px] rounded-full px-5 sm:min-h-[38px]"
+                  >
+                    <span>Lanjut</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 )}
-              </CardContent>
-            </Card>
-          </section>
-        </motion.div>
+              </div>
+            </CardFooter>
+          ) : null}
+        </Card>
       </main>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <dt className="shrink-0 text-ink-muted">{label}</dt>
+      <dd className="break-words font-medium text-ink-primary sm:text-right">{value}</dd>
     </div>
   );
 }
