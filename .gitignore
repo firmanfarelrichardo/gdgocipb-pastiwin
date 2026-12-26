@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build outputs & caches
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Environment secrets (never commit .env files)
+.env
+.env.*
+!.env.example
+apps/*/.env
+apps/*/.env.*
+!apps/*/.env.example
+
+# Local agent/scratch directories
+.agents/
+.superpowers/
+.playwright-mcp/
+
+# Platform & editor artifacts
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+coverage/

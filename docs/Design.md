@@ -1,17 +1,17 @@
-# UI Design System & Guidelines: TemuinRekan (v1.1)
+# UI Design System & Guidelines: TemuinRekan (v1.2)
 
-Dokumen ini merupakan **Single Source of Truth** untuk sistem desain, token visual, aturan tata letak, komponen, dan animasi pada aplikasi web **TemuinRekan** (React 18, Vite, Tailwind CSS, shadcn/ui, Lucide Icons, `motion`). Seluruh 14 halaman yang dikerjakan oleh 3 Fullstack Developer wajib mematuhi aturan di bawah ini agar produk terasa satu kesatuan yang rapi, profesional, dan siap penjurian **Tech League 2026**.
+Dokumen ini merupakan **Single Source of Truth** untuk sistem desain, token visual, aturan tata letak, komponen, dan animasi pada aplikasi web **TemuinRekan** (React 18, Vite, Tailwind CSS, shadcn/ui, Custom Brand/Feature SVG, Lucide Icons, `motion`). Seluruh 14 halaman yang dikerjakan oleh 3 Fullstack Developer wajib mematuhi aturan di bawah ini agar produk terasa satu kesatuan yang rapi, profesional, dan siap penjurian **Tech League 2026**.
 
 ---
 
-## 1. Filosofi Desain: *Editorial Calm Precision*
+## 1. Filosofi Desain: *Editorial Calm Precision (Hybrid Forest-Rail)*
 
-TemuinRekan memadukan kehangatan tata letak editorial modern (terinspirasi dari estetika *Reachable*) dengan ketajaman alat kerja B2B:
+TemuinRekan memadukan bingkai navigasi gelap hijau-arang yang tegas dengan kanvas kerja terang bertepi membulat (*rounded floating light workspace*) dan kartu metrik pastel lembut:
 
-1. **Trust Over Hype (Single Light Theme Only):** Aplikasi ini **dikunci pada satu tema terang (*Single Light Theme*)**. **DILARANG** menambah *Dark Mode toggle* atau variasi tema gelap/neon ungu generik. Gunakan kanvas sage lembut (`#F5F9F4`), panel putih bersih (`#FFFFFF`), dan aksen hijau zamrud alami (`#2E7D5B`) untuk membangun rasa aman dan kredibilitas bisnis.
+1. **Trust Over Hype (Single Light Theme + Forest Rail):** Aplikasi tetap **dikunci pada satu tema terang (*Single Light Theme*)** tanpa *Dark Mode toggle*. Di dalam workspace (`AppLayout`), sidebar navigasi memakai warna gelap hijau-hutan (`#162A22`) yang membingkai lembar kerja putih bersih (`#FFFFFF`, `rounded-[26px]`), berpadu dengan kanvas publik `#F5F9F4`, aksen utama `#2E7D5B` (*Forest Route*), dan kartu metrik pastel lembut (`#ECE3F3`, `#E3F1E8`, `#DFECF5`, `#FBF0C4`).
 2. **Dual-Mode Visual Continuity:**
-   * **Public & Showcase Mode** (`/`, `/login`, `/onboarding`): Lapang, menggunakan *ambient botanical glow*, *white radial dome*, tekstur *subtle noise grain* (`opacity: 0.05–0.06`), dan *headline* ekspresif dengan `Source Serif 4`.
-   * **Workspace Precision Mode** (11 halaman di dalam `AppLayout`): Minim dekorasi latar agar fokus pada data CRM, rubrik audit, dokumen, dan persetujuan massal. Identitas visual tetap dijaga lewat warna permukaan, *hairline border* hangat, tipografi, dan *micro-interactions* yang sama.
+   * **Public & Showcase Mode** (`/`, `/login`, `/onboarding`): Lapang, menggunakan *ambient botanical glow*, panel bingkai *Deep Forest Rail* (`#162A22`), tekstur *subtle noise grain* (`opacity: 0.05`), dan *headline* ekspresif dengan `Source Serif 4`.
+   * **Workspace Precision Mode** (11 halaman di dalam `AppLayout`): Bingkai sidebar *collapsible* (`76px` ikon rel <-> `252px` sidebar penuh) membingkai lembar kerja putih bersih agar fokus pada metrik pastel, ringkasan pipeline SVG, rubrik audit, dokumen, dan persetujuan massal.
 3. **Human-Control Visibility:** Aksi krusial manusia (seperti tombol **Approve & Kirim Terpilih** atau **Masuk sebagai Juri**) selalu menjadi titik fokus kontras tertinggi di layar; aktivitas AI ditampilkan secara transparan, terstruktur, dan tidak mengganggu.
 
 ---
@@ -37,6 +37,14 @@ Seluruh warna memakai temperatur **hangat dan organik** (berbasis abu-abu arang 
 | `--ink-muted` | Stone Muted | `#6B6A65` | *Helper text*, *placeholder*, *timestamp*, metadata |
 | `--border-hairline` | Warm Hairline | `rgba(55, 53, 47, 0.08)` | Garis batas standar kartu, sidebar, divider, popover |
 | `--border-control` | Control Edge | `rgba(55, 53, 47, 0.14)` | Garis batas *input*, *select*, tombol sekunder |
+| `--rail-bg` | Deep Forest Rail | `#162A22` | Latar sidebar navigasi *collapsible*, drawer mobile, dan panel showcase gelap |
+| `--rail-surface` | Deep Forest Surface | `#1F382E` | Hover item sidebar, tombol toggle sidebar, dan kartu sesi di dalam rail |
+| `--rail-muted` | Sage Rail Muted | `#9EB8AC` | Label grup dan ikon tidak aktif di dalam rail gelap |
+| `--panel-muted` | Soft Right Rail | `#F5F8F6` | Panel konteks sisi kanan Dashboard (`xl:col-span-4`) dan kartu info sekunder |
+| `--pastel-lavender` | Soft Lavender KPI | `#ECE3F3` | Kartu KPI Total Mitra CRM & chip mode `Auto-Fill .docx` |
+| `--pastel-sage` | Soft Sage KPI | `#E3F1E8` | Kartu KPI Lolos Kualifikasi & badge status aktif `System AI` |
+| `--pastel-sky` | Soft Sky KPI | `#DFECF5` | Kartu KPI Dokumen Siap & chip mode `PDF Unggahan` / `BYOK` |
+| `--pastel-butter` | Soft Butter KPI | `#FBF0C4` | Kartu KPI Menunggu Approval, badge `PENDING_APPROVAL` rail, & chip `AI Proposal PDF` |
 
 ### B. Palet Ambient (Khusus Halaman Publik `/`, `/login`, `/onboarding`)
 Gunakan blob blur lembut (`filter: blur(80px)`, `opacity: 0.16–0.18`) di belakang *white radial dome*:
@@ -167,14 +175,16 @@ Gunakan **border tipis sebagai pemisah utama**, dan **shadow berwarna hijau-aran
 * **Jarak antar seksi halaman:** `24px–32px` (`space-y-6` / `space-y-8`) di dalam App; `80px–112px` di Landing Page.
 
 ### B. Anatomi Shell Aplikasi (`AppLayout`)
-* **Sidebar Kiri (Desktop `>= 1024px`):** Lebar tetap `248px`, latar `#FFFFFF` (atau `#FAFDF9`) dengan `border-r border-[rgba(55,53,47,0.08)]`. Pada mobile/tablet (`< 1024px`), otomatis berubah menjadi `Sheet` (*drawer*) yang dipicu dari TopBar.
-  * Terbagi rapi ke dalam **4 grup navigasi** berlabel *kicker* `11px uppercase tracking-wider text-muted-foreground`.
-  * Item aktif memakai latar `--brand-tint` (`#E6F1EB`), teks `--brand-primary-hover` (`#256B4C`), *font-medium*, dan ikon berwarna `#2E7D5B`.
-* **TopBar Persisten:** Tinggi `60px`, `sticky top-0 z-30`, latar *frosted glass* `bg-[#F5F9F4]/85 backdrop-blur-md border-b border-[rgba(55,53,47,0.08)]`. Memuat *breadcrumb*/judul halaman di kiri serta indikator `workspace_id`, badge `System AI / BYOK`, dan tombol **Reset Data Demo** di kanan.
-* **Area Konten Utama:** `max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6`.
+* **Sidebar Kiri *Collapsible* (Desktop `>= 1024px`):** Berlatar **Deep Forest Rail (`#162A22`)** yang dapat diperkecil (`76px` *icon rail*) dan diperbesar (`252px` navigasi penuh) melalui tombol toggle di header sidebar (status tersimpan di `localStorage`). Pada mobile/tablet (`< 1024px`), otomatis berubah menjadi `Sheet` (*drawer*) bertema `#162A22` yang dipicu dari TopBar.
+  * Terbagi rapi ke dalam **4 grup navigasi** (berlabel *kicker* saat diperbesar, dipisahkan garis halus saat diperkecil).
+  * Item aktif memakai pil putih bersih (`bg-white text-[#162A22]`, berbentuk lingkaran `44px x 44px` saat diperkecil dan pil `rounded-xl` saat diperbesar) untuk kontras maksimal.
+  * Ikon keluar/sesi dan tombol Beranda tertambat rapi di dasar sidebar.
+* **Lembar Kerja Membulat (*Floating Light Workspace Sheet*):** Pada desktop, area TopBar + konten utama berada di dalam kontainer putih bersih `bg-white lg:my-2.5 lg:mr-2.5 lg:rounded-[26px]` yang dibingkai oleh rail gelap `#162A22`.
+* **TopBar Persisten:** Tinggi `64px`, `sticky top-0 z-30`, latar `bg-white/90 backdrop-blur-md border-b border-[rgba(55,53,47,0.07)]`. Memuat *breadcrumb*/judul halaman di kiri serta indikator `workspace_id`, badge pastel `System AI / BYOK`, dan tombol **Reset Data Demo** di kanan.
+* **Area Konten Utama:** `max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6`.
 
 ### C. Pola Layout Halaman Operasional
-* **Dashboard & Overview:** Baris atas kartu KPI (grid `grid-cols-2 lg:grid-cols-5 gap-4`), diikuti area konten 2 kolom proporsi `2:1` pada desktop.
+* **Dashboard & Overview:** Tata letak 2 kolom (`8:4` pada `xl`): sisi kiri memuat sapaan, baris 4 kartu KPI pastel berujung tombol pil putih (`Cek`/`Tinjau`), blok visual SVG ringan **Ringkasan Pipeline B2B** berbasis data nyata API, dan tabel `5 Eksekusi Agen Terakhir` berchip pastel; sisi kanan memuat panel konteks `#F5F8F6` berisi profil bisnis, 3 tombol aksi cepat pastel, ringkasan kontrol, dan kuota harian AI.
 * **Split-Screen Workspace** (untuk `/command-center` & `/approvals`): Grid `grid-cols-1 lg:grid-cols-12 gap-6` (misalnya `5:7` atau `4:8`) dengan panel kiri *scrollable* dan panel kanan *sticky* pada desktop agar pengguna bisa meninjau/mengedit sambil melihat daftar antrean.
 * **Halaman Tabel & Direktori** (`/leads`, `/runs`, `/documents`): Filter bar ringkas di atas kartu tunggal berisi tabel ber-`overflow-x-auto`.
 
@@ -254,11 +264,16 @@ Wajib menghormati preferensi sistem pengguna di `index.css`:
 
 ---
 
-## 8. Aturan Kerapian, Ikonografi & Anti-Pola (*Do's & Don'ts*)
+## 8. Aturan Kerapian, Aset Brand, Ikonografi & Anti-Pola (*Do's & Don'ts*)
 
-### Ikonografi (Lucide Icons)
-* Gunakan **hanya `lucide-react`** di seluruh aplikasi (jangan campur dengan emoji pada tombol, judul menu, atau header kartu).
-* Ukuran baku: `16px` (`w-4 h-4`) di dalam tombol/sidebar/badge, `18px–20px` di header kartu, `strokeWidth={1.75}` agar terasa tipis, modern, dan selaras dengan garis tepi UI.
+### Aset Brand & Ikonografi Dua Lapis (Hybrid)
+1. **Logo & Ikon Fitur Domain Khusus (`apps/web/public/assets/` & `apps/web/src/components/brand/`):**
+   * **Logo Sistem Tunggal (`apps/web/public/assets/brand/logo.svg` & `<BrandLogo />`):** Satu logo tunggal mark-only tanpa teks (medali bundar `#FFFFFF` bergaris `#CFE4D8` berisi emblem dua mitra `#2E7D5B` + `#162A22`) yang dipakai identik di seluruh halaman terang, rail gelap `#162A22`, footer, dokumen, dan favicon agar warna merek 100% konsisten.
+   * **16 Ikon Fitur Duotone (`<FeatureIcon />` & `public/assets/icons/*.svg`):** Ikon SVG khusus berukuran dasar `32x32` (garis `#37352F`, bidang sage `#E6F1EB` / `#CFE4D8`, aksen fokus `#2E7D5B`) untuk identitas fitur inti: 4 agen multi-agen (`agent-orchestrator`, `agent-auditor`, `agent-document`, `agent-outreach`), 3 mode dokumen (`doc-uploaded-pdf`, `doc-filled-docx`, `doc-ai-pdf`), serta 9 kapabilitas platform (`feature-command-center`, `feature-dynamic-rubric`, `feature-live-trace`, `feature-central-crm`, `feature-approval-gate`, `feature-sandbox-inbox`, `feature-byok-vault`, `feature-judge-isolation`, `feature-google-places`).
+   * **Visual Editorial & Diagram (`public/assets/visuals/`, `diagrams/`, `textures/`):** Ilustrasi editorial bergaya *Editorial Calm Precision* tanpa teks bawaan (`og-banner.jpg`, `hero-editorial-workflow.jpg`, `empty-state-workspace.jpg`, `poster-key-visual.jpg`), tekstur `paper-grain.svg` (khusus halaman publik `opacity: 0.05`), dan diagram `multi-agent-architecture.svg`. Setiap tag `<img>` wajib menyertakan `width`, `height`, dan `alt` deskriptif. Lihat panduan lengkap di `apps/web/public/assets/ASSETS_GUIDE.md`.
+2. **Kontrol UI Mikro (`lucide-react`):**
+   * Gunakan **`lucide-react`** hanya untuk kontrol antarmuka standar (tombol, navigasi sidebar, menu, panah, spinner, alert, dialog close). Jangan campur dengan emoji pada tombol, judul menu, atau header kartu.
+   * Ukuran baku: `16px` (`w-4 h-4`) di dalam tombol/sidebar/badge, `18px–20px` di header sekunder, `strokeWidth={1.75}` agar selaras dengan garis tepi UI.
 
 ### Checklist Kerapian Sebelum PR/Merge
 * **Do:**

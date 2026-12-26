@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Mini CEO Orchestrator">
+  <!-- Top directive block -->
+  <rect x="7" y="4" width="18" height="7" rx="2.5" fill="#E6F1EB" stroke="#37352F" stroke-width="1.75" />
+  <path d="M11 7.5H21" stroke="#2E7D5B" stroke-width="1.75" stroke-linecap="round" />
+  <!-- Decomposition tree lines -->
+  <path d="M16 11V16M16 16H7.5V20M16 16V20M16 16H24.5V20" stroke="#37352F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Three specialist subtask nodes -->
+  <rect x="4" y="20" width="7" height="7" rx="2" fill="#FFFFFF" stroke="#37352F" stroke-width="1.75" />
+  <rect x="12.5" y="20" width="7" height="7" rx="2" fill="#CFE4D8" stroke="#2E7D5B" stroke-width="1.75" />
+  <rect x="21" y="20" width="7" height="7" rx="2" fill="#FFFFFF" stroke="#37352F" stroke-width="1.75" />
+  <circle cx="16" cy="23.5" r="1.25" fill="#2E7D5B" />
+</svg>

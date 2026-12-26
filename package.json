@@ -1,0 +1,26 @@
+{
+  "name": "temuinrekan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TemuinRekan - Sistem Operasi Multi-Agen B2B (Tech League 2026)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @temuinrekan/shared",
+    "dev": "npm run build:shared && concurrently -n shared,api,web -c cyan,green,blue \"npm run dev -w @temuinrekan/shared\" \"npm run dev -w @temuinrekan/api\" \"npm run dev -w @temuinrekan/web\"",
+    "build": "npm run build:shared && npm run build -w @temuinrekan/api && npm run build -w @temuinrekan/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @temuinrekan/api && npm run typecheck -w @temuinrekan/web",
+    "test": "npm run build:shared && npm run test -w @temuinrekan/api && npm run test -w @temuinrekan/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
+

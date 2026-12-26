@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Batch Human Approval Gate">
+  <!-- Architectural hard-lock shield -->
+  <path
+    d="M16 3.5L26 7.5V15.4C26 21.6 21.75 26.6 16 28.5C10.25 26.6 6 21.6 6 15.4V7.5L16 3.5Z"
+    fill="#E6F1EB"
+    stroke="#37352F"
+    stroke-width="1.75"
+    stroke-linejoin="round"
+  />
+  <!-- Human verification seal -->
+  <circle cx="16" cy="15.5" r="5.5" fill="#FFFFFF" stroke="#2E7D5B" stroke-width="1.75" />
+  <path
+    d="M13.6 15.6L15.2 17.2L18.7 13.7"
+    stroke="#2E7D5B"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -1,0 +1,194 @@
+import { z } from 'zod';
+import {
+  ApprovalStatusSchema,
+  DocModeSchema,
+  OutreachChannelSchema,
+} from './rubricAuditSchemas.js';
+
+// 1. Skema Output Dokumen (Agent 2 — AGENT_SPEC.md v1.1)
+export const FilledDocxVariablesSchema = z.object({
+  variables: z.record(z.string().min(1), z.string().min(1)),
+});
+export type FilledDocxVariables = z.infer<typeof FilledDocxVariablesSchema>;
+
+export const AiProposalTierSchema = z.enum(['Basic', 'Pro', 'Enterprise']);
+export type AiProposalTier = z.infer<typeof AiProposalTierSchema>;
+
+export const AiProposalPackageSchema = z.object({
+  tier: AiProposalTierSchema,
+  name: z.string().min(2),
+  price_idr: z.number().int().positive(),
+  deliverables: z.array(z.string().min(3)).min(2),
+});
+export type AiProposalPackage = z.infer<typeof AiProposalPackageSchema>;
+
+export const AiProposalContentSchema = z.object({
+  proposal_title: z.string().min(5),
+  identified_gaps: z.array(z.string().min(5)).min(2).max(4),
+  proposed_solutions: z.array(z.string().min(5)).min(2).max(4),
+  packages: z.array(AiProposalPackageSchema).length(3),
+  recommended_tier: AiProposalTierSchema,
+});
+export type AiProposalContent = z.infer<typeof AiProposalContentSchema>;
+
+// 2. Skema Draf Outreach (Agent 3 — AGENT_SPEC.md v1.1)
+export const OutreachDraftSchema = z.object({
+  subject: z.string().min(3).max(160).nullable(),
+  message_body: z.string().min(30).max(900),
+});
+export type OutreachDraft = z.infer<typeof OutreachDraftSchema>;
+
+// 3. DTO Upload Dokumen (POST /api/documents/upload)
+export const UploadedDocTypeSchema = z.enum(['UPLOADED_PDF', 'FILLED_DOCX']);
+export type UploadedDocType = z.infer<typeof UploadedDocTypeSchema>;
+
+export const UploadDocumentResponseSchema = z.object({
+  uploadedDocId: z.string().min(1),
+  fileName: z.string().min(1),
+  docType: UploadedDocTypeSchema,
+  detectedPlaceholders: z.array(z.string()),
+  fileUrl: z.string().min(1),
+});
+export type UploadDocumentResponse = z.infer<typeof UploadDocumentResponseSchema>;
+
+// 4. DTO Proposals (/api/proposals/*)
+export const ProposalListQuerySchema = z.object({
+  docMode: DocModeSchema.optional(),
+});
+export type ProposalListQuery = z.infer<typeof ProposalListQuerySchema>;
+
+export const ProposalLeadMetaSchema = z.object({
+  id: z.string().min(1),
+  company_name: z.string(),
+  category: z.string(),
+  city: z.string(),
+  address: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  qualification_score: z.number().int().min(0).max(100).optional(),
+  status: z.string().optional(),
+});
+export type ProposalLeadMeta = z.infer<typeof ProposalLeadMetaSchema>;
+
+export const ProposalListItemSchema = z.object({
+  id: z.string().min(1),
+  workspace_id: z.string().min(1),
+  lead_id: z.string().min(1),
+  doc_mode: DocModeSchema,
+  template_variables_json: z.record(z.string(), z.unknown()).nullable(),
+  structured_content_json: z.record(z.string(), z.unknown()).nullable(),
+  file_url: z.string().min(1),
+  file_mime_type: z.string().min(1),
+  file_name: z.string().min(1),
+  created_at: z.string(),
+  lead: ProposalLeadMetaSchema.nullable(),
+});
+export type ProposalListItem = z.infer<typeof ProposalListItemSchema>;
+
+export const ProposalDetailResponseSchema = z.object({
+  proposal: ProposalListItemSchema,
+  extracted_text: z.string().nullable().optional(),
+});
+export type ProposalDetailResponse = z.infer<typeof ProposalDetailResponseSchema>;
+
+// 5. DTO Outreach & Batch Human Approval Gate (/api/outreach/*)
+export const TestEmailStatusSchema = z.enum([
+  'SENT_VIA_RESEND',
+  'SIMULATED_EMAIL_LOGGED',
+  'SKIPPED',
+]);
+export type TestEmailStatus = z.infer<typeof TestEmailStatusSchema>;
+
+export const OutreachQueueItemSchema = z.object({
+  id: z.string().min(1),
+  workspace_id: z.string().min(1),
+  lead_id: z.string().min(1),
+  proposal_id: z.string().min(1),
+  channel: OutreachChannelSchema,
+  subject: z.string().nullable(),
+  draft_message: z.string(),
+  approval_status: ApprovalStatusSchema,
+  revision_count: z.number().int().min(0).max(2),
+  rejection_note: z.string().nullable(),
+  approved_by: z.string().nullable(),
+  sent_at: z.string().nullable(),
+  sandbox_payload_json: z.record(z.string(), z.unknown()).nullable(),
+  created_at: z.string(),
+  updated_at: z.string().optional(),
+  lead: ProposalLeadMetaSchema.nullable(),
+  proposal: z
+    .object({
+      id: z.string().min(1),
+      doc_mode: DocModeSchema,
+      file_url: z.string(),
+      file_mime_type: z.string(),
+      file_name: z.string(),
+    })
+    .nullable(),
+});
+export type OutreachQueueItem = z.infer<typeof OutreachQueueItemSchema>;
+
+export const UpdateOutreachRequestSchema = z.object({
+  draft_message: z
+    .string()
+    .trim()
+    .min(10, 'Isi pesan minimal 10 karakter.')
+    .max(3000, 'Isi pesan maksimal 3000 karakter.'),
+  subject: z.string().trim().max(200).nullable().optional(),
+});
+export type UpdateOutreachRequest = z.infer<typeof UpdateOutreachRequestSchema>;
+
+export const ApproveOutreachRequestSchema = z.object({
+  sendToTestEmail: z.boolean().optional().default(false),
+});
+export type ApproveOutreachRequest = z.infer<typeof ApproveOutreachRequestSchema>;
+
+export const BatchApproveOutreachRequestSchema = z.object({
+  outreachIds: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Pilih minimal 1 draf untuk disetujui.')
+    .max(50, 'Maksimal 50 draf per batch.'),
+  sendToTestEmail: z.boolean().optional().default(false),
+});
+export type BatchApproveOutreachRequest = z.infer<typeof BatchApproveOutreachRequestSchema>;
+
+export const ApproveResultItemSchema = z.object({
+  id: z.string().min(1),
+  approval_status: z.literal('SENT'),
+  whatsappPreviewUrl: z.string().url().nullable(),
+  sandboxStatus: z.literal('DELIVERED_TO_SANDBOX'),
+  testEmailStatus: TestEmailStatusSchema,
+});
+export type ApproveResultItem = z.infer<typeof ApproveResultItemSchema>;
+
+export const ApproveOutreachResponseSchema = z.object({
+  processedCount: z.number().int().nonnegative(),
+  skippedCount: z.number().int().nonnegative(),
+  results: z.array(ApproveResultItemSchema),
+});
+export type ApproveOutreachResponse = z.infer<typeof ApproveOutreachResponseSchema>;
+
+export const RejectOutreachRequestSchema = z.object({
+  rejectionNote: z
+    .string()
+    .trim()
+    .min(5, 'Catatan penolakan atau revisi wajib diisi minimal 5 karakter.')
+    .max(1000, 'Catatan penolakan maksimal 1000 karakter.'),
+  regenerate: z.boolean().default(false),
+});
+export type RejectOutreachRequest = z.infer<typeof RejectOutreachRequestSchema>;
+
+export const RejectOutreachResponseSchema = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('REGENERATED'),
+    approval_status: z.literal('PENDING_APPROVAL'),
+    revision_count: z.number().int().min(1).max(2),
+    subject: z.string().nullable(),
+    draft_message: z.string(),
+  }),
+  z.object({
+    status: z.literal('REJECTED'),
+    approval_status: z.literal('REJECTED'),
+    revision_count: z.number().int().min(0).max(2),
+  }),
+]);
+export type RejectOutreachResponse = z.infer<typeof RejectOutreachResponseSchema>;

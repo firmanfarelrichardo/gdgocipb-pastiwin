@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="Mode 1 Uploaded PDF">
+  <!-- PDF document with folded corner -->
+  <path d="M7 4.5H19L25 10.5V25.5C25 26.6 24.1 27.5 23 27.5H9C7.9 27.5 7 26.6 7 25.5V4.5Z" fill="#FFFFFF" stroke="#37352F" stroke-width="1.75" stroke-linejoin="round" />
+  <path d="M19 4.5V10.5H25" stroke="#37352F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Deterministic text extract band -->
+  <rect x="10" y="14" width="12" height="4.5" rx="1.25" fill="#E6F1EB" stroke="#2E7D5B" stroke-width="1.4" />
+  <path d="M10.5 22H18.5" stroke="#6B6A65" stroke-width="1.65" stroke-linecap="round" />
+  <!-- Upload arrow cue -->
+  <path d="M13 10.5V7.5M11.3 9L13 7.3L14.7 9" stroke="#2E7D5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

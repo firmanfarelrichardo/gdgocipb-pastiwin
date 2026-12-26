@@ -22,7 +22,7 @@ Kontributor aktif di repositori: **Firman Farel Richardo** (Dev 1), **Ramadhani 
 
 ## 2. Konvensi Branch & Aturan Git
 
-* **`main`:** Branch utama yang selalu bisa di-build (`npm run typecheck && npm run build`) dan menjadi sumber deploy Vercel + Railway/Cloud Run. **Dilarang push fitur besar langsung ke `main`.**
+* **`develop`:** Branch utama tim yang selalu bisa di-build (`npm run typecheck && npm run build`) dan menjadi sumber deploy Vercel + Railway/Cloud Run. **Dilarang push fitur besar langsung ke `develop`.**
 * **Format nama branch:** `<tipe>/d<nomor>-<ringkasan-kebab-case>`
   * `chore/` untuk setup monorepo, konfigurasi deploy, atau tooling.
   * `feat/` untuk pengembangan fitur baru.
@@ -31,7 +31,7 @@ Kontributor aktif di repositori: **Firman Farel Richardo** (Dev 1), **Ramadhani 
 * **Aturan PR & anti-konflik:**
   * 1 branch = 1 scope kecil (target merge 1-2 hari sekali agar tidak menumpuk konflik).
   * Perubahan pada `packages/shared/` atau kontrak di [TASKS.md Bagian 6](./TASKS.md#6-kontrak-interface-antar-slice-dikunci-hari-1) wajib dikonfirmasi oleh 2 anggota lain sebelum merge.
-  * Hapus branch fitur setelah di-merge ke `main`. *(Branch lama `origin/vibecoder1` dapat dibersihkan bila sudah tidak dipakai.)*
+  * **Jangan hapus branch fitur setelah di-merge ke `develop`.** Pertahankan seluruh branch fitur (lokal maupun remote) sebagai staging dan referensi jika diperlukan kembali di masa mendatang. Pastikan opsi hapus otomatis branch di GitHub tetap nonaktif.
   * **Dilarang** meng-commit `.env`, API key, `SUPABASE_SERVICE_ROLE_KEY`, atau folder scratch `.agents/`.
 
 ---
@@ -122,20 +122,19 @@ Gelombang 6 (1-6 Jan -> M3/M4) : fix/d2-prompt-tuning-benchmark
 ## 5. Cheat Sheet Git Harian Tim
 
 ```bash
-# 1. Mulai branch baru selalu dari main terbaru
-git checkout main
-git pull origin main
+# 1. Mulai branch baru selalu dari develop terbaru
+git checkout develop
+git pull origin develop
 git checkout -b feat/d2-places-sse-broker
 
-# 2. Sinkronkan branch kerja dengan update terbaru di main
+# 2. Sinkronkan branch kerja dengan update terbaru di develop
 git fetch origin
-git rebase origin/main   # atau: git merge origin/main
+git rebase origin/develop   # atau: git merge origin/develop
 
-# 3. Push dan buka Pull Request ke main
+# 3. Push dan buka Pull Request ke develop
 git push -u origin feat/d2-places-sse-broker
 
-# 4. Setelah PR di-merge, bersihkan branch lokal
-git checkout main
-git pull origin main
-git branch -d feat/d2-places-sse-broker
+# 4. Setelah PR di-merge, sinkronkan develop lokal tanpa menghapus branch fitur
+git checkout develop
+git pull origin develop
 ```
