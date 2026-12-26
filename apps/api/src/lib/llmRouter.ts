@@ -94,6 +94,9 @@ interface ModelPricingUsdPerMillion {
 const MODEL_PRICING_TABLE: Array<[prefix: string, pricing: ModelPricingUsdPerMillion]> = [
   ['deepseek-reasoner', { input: 0.55, output: 2.19 }],
   ['deepseek-chat', { input: 0.27, output: 1.1 }],
+  ['gemini-3.1-flash-lite', { input: 0.1, output: 0.4 }],
+  ['gemini-3-flash', { input: 0.15, output: 0.6 }],
+  ['gemini-3.1-pro', { input: 1.25, output: 10.0 }],
   ['gemini-2.5-flash', { input: 0.15, output: 0.6 }],
   ['gemini-2.5-pro', { input: 1.25, output: 10.0 }],
   ['gpt-4o-mini', { input: 0.15, output: 0.6 }],

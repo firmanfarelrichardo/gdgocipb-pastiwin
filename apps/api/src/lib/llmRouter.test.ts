@@ -189,7 +189,7 @@ test('self-healing Zod retry fails after exhausting 2 retries (3 total attempts)
   assert.equal(attempts, 3);
 });
 
-test('Circuit Breaker Tier 3 falls back to gemini-2.5-flash on DeepSeek 429, 5xx, and timeout', async () => {
+test('Circuit Breaker Tier 3 falls back to Gemini default fallback on DeepSeek 429, 5xx, and timeout', async () => {
   const schema = z.object({ ok: z.literal(true) });
 
   for (const mode of ['429', '503', 'timeout'] as const) {
@@ -228,7 +228,7 @@ test('Circuit Breaker Tier 3 falls back to gemini-2.5-flash on DeepSeek 429, 5xx
     });
 
     assert.equal(result.modelSource, 'SYSTEM');
-    assert.equal(result.modelUsed, 'gemini-2.5-flash');
+    assert.equal(result.modelUsed, 'gemini-3-flash-preview');
     assert.equal(result.data.ok, true);
     assert.equal(geminiHeaderKey, 'gm-secret-key');
     assert.equal(geminiUrl.includes('gm-secret-key'), false);

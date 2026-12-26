@@ -47,11 +47,15 @@ export const BYOK_PROVIDER_CATALOG: Record<ByokProviderId, ByokProviderMetadata>
   gemini: {
     id: 'gemini',
     label: 'Google Gemini',
-    defaultReasoningModel: 'gemini-2.5-pro',
-    defaultFastModel: 'gemini-2.5-flash',
-    recommendedReasoningModels: ['gemini-2.5-pro', 'gemini-2.5-flash'],
-    recommendedFastModels: ['gemini-2.5-flash'],
-    apiKeyPlaceholder: 'AIza...',
+    defaultReasoningModel: 'gemini-3-flash-preview',
+    defaultFastModel: 'gemini-3.1-flash-lite-preview',
+    recommendedReasoningModels: [
+      'gemini-3-flash-preview',
+      'gemini-3.1-pro-preview',
+      'gemini-3.1-flash-lite-preview',
+    ],
+    recommendedFastModels: ['gemini-3.1-flash-lite-preview', 'gemini-3-flash-preview'],
+    apiKeyPlaceholder: 'AIza... / AQ...',
   },
   anthropic: {
     id: 'anthropic',
@@ -84,7 +88,7 @@ export const BYOK_PROVIDER_CATALOG: Record<ByokProviderId, ByokProviderMetadata>
 export const SYSTEM_DEFAULT_MODELS = {
   reasoning: 'deepseek-reasoner',
   fast: 'deepseek-chat',
-  fallback: 'gemini-2.5-flash',
+  fallback: 'gemini-3-flash-preview',
 } as const;
 
 export const DEFAULT_SCORE_THRESHOLD = 65;
