@@ -22,6 +22,7 @@ import { ErrorAlert } from '@/components/ErrorAlert';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
@@ -122,6 +123,8 @@ export function InboxPage() {
     () => items.filter((item) => item.approval_status === 'REJECTED'),
     [items],
   );
+  const sentPagination = usePagination(sentItems, 5);
+  const rejectedPagination = usePagination(rejectedItems, 5);
 
   if (!workspaceId) {
     return (
@@ -333,7 +336,14 @@ export function InboxPage() {
                 primaryAction={{ label: 'Buka Batch Approval Gate', to: '/approvals' }}
               />
             ) : (
-              sentItems.map(renderCard)
+              <>
+                {sentPagination.paginatedItems.map(renderCard)}
+                <PaginationBar
+                  currentPage={sentPagination.currentPage}
+                  totalPages={sentPagination.totalPages}
+                  onPageChange={sentPagination.setCurrentPage}
+                />
+              </>
             )}
           </TabsContent>
 
@@ -345,7 +355,14 @@ export function InboxPage() {
                 primaryAction={{ label: 'Tinjau Antrean Approval', to: '/approvals' }}
               />
             ) : (
-              rejectedItems.map(renderCard)
+              <>
+                {rejectedPagination.paginatedItems.map(renderCard)}
+                <PaginationBar
+                  currentPage={rejectedPagination.currentPage}
+                  totalPages={rejectedPagination.totalPages}
+                  onPageChange={rejectedPagination.setCurrentPage}
+                />
+              </>
             )}
           </TabsContent>
         </Tabs>

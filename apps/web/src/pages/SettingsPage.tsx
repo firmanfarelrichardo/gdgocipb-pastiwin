@@ -11,6 +11,7 @@ import {
   type ChatPersonaTone,
   type ChatResponseLength,
   type CommunicationTone,
+  type SearchFeedbackMemory,
   type TestLlmResponse,
 } from '@temuinrekan/shared';
 import {
@@ -24,6 +25,7 @@ import {
   Plus,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -37,6 +39,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import {
   Select,
   SelectContent,
@@ -157,6 +160,13 @@ export function SettingsPage() {
   const [companyLogoDataUrl, setCompanyLogoDataUrl] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Tab 4: Memori Feedback Pengguna (1-10 bintang + catatan pencarian)
+  const [feedbackMemories, setFeedbackMemories] = useState<SearchFeedbackMemory[]>([]);
+  const [fbCompany, setFbCompany] = useState('');
+  const [fbRating, setFbRating] = useState<number>(8);
+  const [fbNote, setFbNote] = useState('');
+  const [isSavingFeedback, setIsSavingFeedback] = useState(false);
+
   // Tab 2: Persona & Memori Chat AI
   const [chatTone, setChatTone] = useState<ChatPersonaTone>('RAMAH_PROFESIONAL');
   const [chatLength, setChatLength] = useState<ChatResponseLength>('SEDANG');
@@ -215,6 +225,7 @@ export function SettingsPage() {
       setCommunicationTone(ctx.communication_tone);
       setKnowledgeFacts(ctx.knowledge_facts ?? []);
       setCompanyLogoDataUrl(ctx.company_logo_data_url ?? null);
+      setFeedbackMemories(ctx.search_feedback_memories ?? []);
     }
 
     const persona = workspace.chat_persona_config_json;
@@ -306,6 +317,73 @@ export function SettingsPage() {
       toast.error(isApiClientError(err) ? err.message : 'Gagal menghapus contoh memori.');
     }
   };
+
+  const persistFeedbackMemories = async (
+    nextMemories: SearchFeedbackMemory[],
+    successMsg: string,
+  ) => {
+    if (!workspaceId) return;
+    setIsSavingFeedback(true);
+    try {
+      await apiFetch('/api/workspace/settings', {
+        method: 'PATCH',
+        workspaceId,
+        body: {
+          business_context_json: {
+            search_feedback_memories: nextMemories,
+          },
+        },
+        schema: WorkspaceSettingsResponseSchema,
+      });
+      setFeedbackMemories(nextMemories);
+      await refreshWorkspace();
+      toast.success(successMsg);
+    } catch (err) {
+      toast.error(isApiClientError(err) ? err.message : 'Gagal menyimpan memori feedback.');
+    } finally {
+      setIsSavingFeedback(false);
+    }
+  };
+
+  const handleAddFeedbackMemory = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const company = fbCompany.trim();
+    const note = fbNote.trim();
+    if (!company) {
+      toast.error('Isi nama perusahaan atau tipe bisnis yang dinilai.');
+      return;
+    }
+    if (note.length < 3) {
+      toast.error('Tulis catatan feedback minimal 3 karakter.');
+      return;
+    }
+    const entry: SearchFeedbackMemory = {
+      id:
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `fb-${Date.now()}`,
+      company_name: company,
+      rating: fbRating,
+      note,
+      created_at: new Date().toISOString(),
+    };
+    const nextList = [entry, ...feedbackMemories].slice(0, 50);
+    await persistFeedbackMemories(
+      nextList,
+      'Feedback ditambahkan ke Memori AI untuk pencarian berikutnya.',
+    );
+    setFbCompany('');
+    setFbRating(8);
+    setFbNote('');
+  };
+
+  const handleDeleteFeedbackMemory = async (id: string) => {
+    const nextList = feedbackMemories.filter((item) => item.id !== id);
+    await persistFeedbackMemories(nextList, 'Catatan feedback dihapus dari memori AI.');
+  };
+
+  const personaPagination = usePagination(personaExamples, 5);
+  const feedbackPagination = usePagination(feedbackMemories, 5);
 
   const handleSystemProviderChange = (nextProvider: SystemProvider) => {
     const catalog = BYOK_PROVIDER_CATALOG[nextProvider];
@@ -623,6 +701,13 @@ export function SettingsPage() {
             <TabsTrigger value="persona" className="gap-2">
               <MessageSquareText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               <span>Persona &amp; Memori Chat AI</span>
+            </TabsTrigger>
+            <TabsTrigger value="feedback" className="gap-2">
+              <Star className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                Memori Feedback Pengguna
+                {feedbackMemories.length > 0 ? ` (${feedbackMemories.length})` : ''}
+              </span>
             </TabsTrigger>
             <TabsTrigger value="byok" className="gap-2">
               <KeyRound className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -1157,7 +1242,7 @@ export function SettingsPage() {
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      {personaExamples.map((ex) => (
+                      {personaPagination.paginatedItems.map((ex) => (
                         <div
                           key={ex.id}
                           className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-3.5 text-xs"
@@ -1185,6 +1270,203 @@ export function SettingsPage() {
                           ) : null}
                         </div>
                       ))}
+                      <PaginationBar
+                        currentPage={personaPagination.currentPage}
+                        totalPages={personaPagination.totalPages}
+                        onPageChange={personaPagination.setCurrentPage}
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* TAB 4: MEMORI FEEDBACK PENGGUNA */}
+          <TabsContent value="feedback">
+            <h2 className="sr-only">Memori Feedback Pengguna untuk AI</h2>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <Card className="min-w-0 lg:col-span-5">
+                <CardHeader>
+                  <CardTitle>Tambah Catatan Feedback AI</CardTitle>
+                  <CardDescription>
+                    Beri nilai 1-10 bintang dan catatan teks agar AI tahu bisnis seperti apa yang cocok atau harus dihindari pada pencarian berikutnya.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={(e) => void handleAddFeedbackMemory(e)} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="fb-company">Nama Bisnis / Kategori Target</Label>
+                      <Input
+                        id="fb-company"
+                        placeholder="Contoh: Apotek Eceran Maju Jaya atau Pabrik PBF Resmi"
+                        value={fbCompany}
+                        onChange={(e) => setFbCompany(e.target.value)}
+                        disabled={isSavingFeedback}
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label>Nilai Kecocokan (1-10 Bintang)</Label>
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {fbRating}/10
+                        </span>
+                      </div>
+                      <div
+                        className="grid grid-cols-5 gap-1.5"
+                        role="radiogroup"
+                        aria-label="Nilai bintang 1 sampai 10"
+                      >
+                        {Array.from({ length: 10 }, (_, idx) => idx + 1).map((val) => {
+                          const filled = val <= fbRating;
+                          const selected = val === fbRating;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              disabled={isSavingFeedback}
+                              onClick={() => setFbRating(val)}
+                              className={`flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-xl border font-mono text-xs font-medium transition-colors ${
+                                selected
+                                  ? 'border-primary bg-pastel-sage/75 text-rail'
+                                  : filled
+                                    ? 'border-amber-200 bg-amber-50/70 text-ink-primary'
+                                    : 'border-[rgba(55,53,47,0.1)] bg-white text-ink-muted hover:bg-panel-muted'
+                              }`}
+                            >
+                              <Star
+                                className={`h-3 w-3 ${
+                                  filled ? 'fill-amber-400 text-amber-500' : 'text-ink-muted/50'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{val}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="fb-note">Catatan untuk AI</Label>
+                      <Textarea
+                        id="fb-note"
+                        rows={3}
+                        placeholder="Contoh: Jangan rekomendasikan apotek eceran kecil; prioritaskan distributor resmi yang punya stok obat lengkap."
+                        value={fbNote}
+                        onChange={(e) => setFbNote(e.target.value)}
+                        disabled={isSavingFeedback}
+                        required
+                      />
+                    </div>
+
+                    <div className="flex justify-end pt-1">
+                      <Button type="submit" disabled={isSavingFeedback}>
+                        {isSavingFeedback ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            <span>Menyimpan...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <span>Simpan ke Memori AI</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <Card className="min-w-0 border-[rgba(55,53,47,0.06)] bg-panel-muted shadow-none lg:col-span-7">
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-base">Daftar Memori Feedback Tersimpan</CardTitle>
+                    <Badge variant="pastelSage" className="font-mono text-[11px]">
+                      {feedbackMemories.length} catatan
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    Seluruh catatan di bawah otomatis disuntikkan ke Agen AI saat pencarian, penilaian, dan pembuatan dokumen. Hapus catatan yang sudah tidak relevan.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {feedbackMemories.length === 0 ? (
+                    <div className="rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-5 text-xs leading-relaxed text-ink-secondary">
+                      Belum ada feedback pencarian tersimpan. Anda bisa memberi nilai 1-10 bintang dan catatan langsung dari halaman{' '}
+                      <Link to="/leads" className="font-semibold text-primary underline">
+                        Central CRM
+                      </Link>{' '}
+                      atau menambahkan manual lewat formulir di sebelah kiri.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {feedbackPagination.paginatedItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="space-y-2 rounded-2xl border border-[rgba(55,53,47,0.08)] bg-white p-4 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="truncate text-sm font-semibold text-ink-primary">
+                                  {item.company_name}
+                                </p>
+                                <Badge
+                                  variant={
+                                    item.rating >= 7
+                                      ? 'pastelSage'
+                                      : item.rating >= 4
+                                        ? 'pastelButter'
+                                        : 'danger'
+                                  }
+                                  className="font-mono text-[11px]"
+                                >
+                                  <Star
+                                    className="h-3 w-3 fill-amber-400 text-amber-500"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{item.rating}/10</span>
+                                </Badge>
+                              </div>
+                              <p className="font-mono text-[11px] text-ink-muted">
+                                {new Intl.DateTimeFormat('id-ID', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                }).format(new Date(item.created_at))}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              aria-label={`Hapus feedback ${item.company_name}`}
+                              disabled={isSavingFeedback}
+                              onClick={() => void handleDeleteFeedbackMemory(item.id)}
+                              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-panel-muted hover:text-status-dangerText disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+
+                          <p className="rounded-xl bg-panel-muted p-3 text-xs leading-relaxed text-ink-primary">
+                            {item.note}
+                          </p>
+                        </div>
+                      ))}
+
+                      <PaginationBar
+                        currentPage={feedbackPagination.currentPage}
+                        totalPages={feedbackPagination.totalPages}
+                        onPageChange={feedbackPagination.setCurrentPage}
+                      />
                     </div>
                   )}
                 </CardContent>

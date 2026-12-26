@@ -20,6 +20,7 @@ import {
   Mail,
   MessageSquare,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -30,6 +31,7 @@ import {
   DocumentModePicker,
   type DocumentModeValue,
 } from '@/components/domain/DocumentModePicker';
+import { SearchFeedbackDialog } from '@/components/domain/SearchFeedbackDialog';
 import { DocModeBadge, LeadStatusBadge } from '@/components/domain/StatusBadge';
 import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
 import { EmptyState } from '@/components/EmptyState';
@@ -39,6 +41,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -124,6 +127,7 @@ export function DocumentsLibraryPage() {
     message: string;
     code?: string;
   } | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (tabParam === 'create' || tabParam === 'library') {
@@ -199,6 +203,9 @@ export function DocumentsLibraryPage() {
     const seen = new Set(shortlistedLeads.map((l) => l.id));
     return [...shortlistedLeads, ...qualifiedLeads.filter((l) => !seen.has(l.id))];
   }, [includeQualified, qualifiedLeads, shortlistedLeads]);
+
+  const studioPagination = usePagination(studioLeads, 6);
+  const archivePagination = usePagination(proposals, 9);
 
   useEffect(() => {
     setSelectedLeadIds((prev) => {
@@ -434,7 +441,7 @@ export function DocumentsLibraryPage() {
                 </div>
 
                 <div className="space-y-2.5">
-                  {studioLeads.map((lead) => {
+                  {studioPagination.paginatedItems.map((lead) => {
                     const checked = selectedLeadIds.includes(lead.id);
                     const contact = getLeadContactSummary(lead);
                     return (
@@ -461,9 +468,20 @@ export function DocumentsLibraryPage() {
                             >
                               {lead.company_name}
                             </button>
-                            <span className="font-mono text-xs font-semibold text-primary">
-                              {lead.qualification_score}/100
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setFeedbackTarget(lead.company_name)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:bg-white hover:text-primary"
+                                title="Beri feedback 1-10 bintang untuk AI"
+                              >
+                                <Star className="h-3 w-3" aria-hidden="true" />
+                                <span>Feedback</span>
+                              </button>
+                              <span className="font-mono text-xs font-semibold text-primary">
+                                {lead.qualification_score}/100
+                              </span>
+                            </div>
                           </div>
 
                           <p className="text-xs text-ink-muted">
@@ -495,6 +513,11 @@ export function DocumentsLibraryPage() {
                       </div>
                     );
                   })}
+                  <PaginationBar
+                    currentPage={studioPagination.currentPage}
+                    totalPages={studioPagination.totalPages}
+                    onPageChange={studioPagination.setCurrentPage}
+                  />
                 </div>
               </section>
 
@@ -687,95 +710,111 @@ export function DocumentsLibraryPage() {
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {proposals.map((doc) => {
-                const downloadUrl = buildWorkspaceUrl(
-                  `/api/proposals/${doc.id}/file`,
-                  workspaceId,
-                );
-                const companyName = doc.lead?.company_name ?? 'Mitra B2B';
-                const variableCount = doc.template_variables_json
-                  ? Object.keys(doc.template_variables_json).length
-                  : 0;
-                const recommendedTier =
-                  doc.structured_content_json &&
-                  typeof doc.structured_content_json.recommended_tier === 'string'
-                    ? doc.structured_content_json.recommended_tier
-                    : null;
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {archivePagination.paginatedItems.map((doc) => {
+                  const downloadUrl = buildWorkspaceUrl(
+                    `/api/proposals/${doc.id}/file`,
+                    workspaceId,
+                  );
+                  const companyName = doc.lead?.company_name ?? 'Mitra B2B';
+                  const variableCount = doc.template_variables_json
+                    ? Object.keys(doc.template_variables_json).length
+                    : 0;
+                  const recommendedTier =
+                    doc.structured_content_json &&
+                    typeof doc.structured_content_json.recommended_tier === 'string'
+                      ? doc.structured_content_json.recommended_tier
+                      : null;
 
-                return (
-                  <article
-                    key={doc.id}
-                    className="flex min-w-0 flex-col justify-between gap-4 rounded-[22px] border border-[rgba(55,53,47,0.08)] bg-white p-5 shadow-surface-1 transition-all hover:border-primary/30 hover:shadow-surface-2"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <FeatureIcon
-                          name={MODE_ICON[doc.doc_mode]}
-                          framed
-                          size={24}
-                          frameTone="sage"
-                        />
-                        <DocModeBadge mode={doc.doc_mode} />
-                      </div>
+                  return (
+                    <article
+                      key={doc.id}
+                      className="flex min-w-0 flex-col justify-between gap-4 rounded-[22px] border border-[rgba(55,53,47,0.08)] bg-white p-5 shadow-surface-1 transition-all hover:border-primary/30 hover:shadow-surface-2"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <FeatureIcon
+                            name={MODE_ICON[doc.doc_mode]}
+                            framed
+                            size={24}
+                            frameTone="sage"
+                          />
+                          <DocModeBadge mode={doc.doc_mode} />
+                        </div>
 
-                      <div className="space-y-1">
-                        <h2 className="truncate text-base font-semibold text-ink-primary">
-                          {companyName}
-                        </h2>
-                        <p
-                          className="truncate font-mono text-xs text-ink-muted"
-                          title={doc.file_name}
-                        >
-                          {doc.file_name}
+                        <div className="space-y-1">
+                          <h2 className="truncate text-base font-semibold text-ink-primary">
+                            {companyName}
+                          </h2>
+                          <p
+                            className="truncate font-mono text-xs text-ink-muted"
+                            title={doc.file_name}
+                          >
+                            {doc.file_name}
+                          </p>
+                        </div>
+
+                        <p className="font-mono text-[11px] text-ink-muted">
+                          {dateFmt.format(new Date(doc.created_at))}
+                          {doc.doc_mode === 'FILLED_DOCX'
+                            ? ` | ${variableCount} variabel terisi AI`
+                            : doc.doc_mode === 'AI_PDF' && recommendedTier
+                              ? ` | Rekomendasi ${recommendedTier}`
+                              : ' | Tier 0'}
                         </p>
                       </div>
 
-                      <p className="font-mono text-[11px] text-ink-muted">
-                        {dateFmt.format(new Date(doc.created_at))}
-                        {doc.doc_mode === 'FILLED_DOCX'
-                          ? ` | ${variableCount} variabel terisi AI`
-                          : doc.doc_mode === 'AI_PDF' && recommendedTier
-                            ? ` | Rekomendasi ${recommendedTier}`
-                            : ' | Tier 0'}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <Button
-                        asChild
-                        size="sm"
-                        className="min-h-[40px] flex-1 rounded-full sm:min-h-[36px]"
-                      >
-                        <Link to={`/documents/${doc.id}`}>
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Pratinjau</span>
-                        </Link>
-                      </Button>
-                      <Button
-                        asChild
-                        variant="secondary"
-                        size="sm"
-                        className="min-h-[40px] min-w-[40px] rounded-full sm:min-h-[36px] sm:min-w-[36px]"
-                      >
-                        <a
-                          href={downloadUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Unduh ${doc.file_name}`}
-                          title={`Unduh ${doc.file_name}`}
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button
+                          asChild
+                          size="sm"
+                          className="min-h-[40px] flex-1 rounded-full sm:min-h-[36px]"
                         >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      </Button>
-                    </div>
-                  </article>
-                );
-              })}
+                          <Link to={`/documents/${doc.id}`}>
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Pratinjau</span>
+                          </Link>
+                        </Button>
+                        <Button
+                          asChild
+                          variant="secondary"
+                          size="sm"
+                          className="min-h-[40px] min-w-[40px] rounded-full sm:min-h-[36px] sm:min-w-[36px]"
+                        >
+                          <a
+                            href={downloadUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Unduh ${doc.file_name}`}
+                            title={`Unduh ${doc.file_name}`}
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        </Button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <PaginationBar
+                currentPage={archivePagination.currentPage}
+                totalPages={archivePagination.totalPages}
+                onPageChange={archivePagination.setCurrentPage}
+              />
             </div>
           )}
         </TabsContent>
       </Tabs>
+
+      <SearchFeedbackDialog
+        open={feedbackTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null);
+        }}
+        companyName={feedbackTarget ?? ''}
+      />
     </div>
   );
 }

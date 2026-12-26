@@ -72,6 +72,14 @@ export function buildBusinessContextBlock(workspace: WorkspaceRecord): string {
       lines.push(`  ${idx + 1}. ${fact}`);
     });
   }
+  if (ctx.search_feedback_memories.length > 0) {
+    lines.push(
+      'Memori Feedback Pengguna dari Pencarian Sebelumnya (WAJIB dipelajari agar rekomendasi berikutnya lebih akurat dan tidak mengulang kesalahan):',
+    );
+    ctx.search_feedback_memories.slice(0, 12).forEach((fb, idx) => {
+      lines.push(`  ${idx + 1}. [Nilai ${fb.rating}/10] ${fb.company_name}: ${fb.note}`);
+    });
+  }
 
   return lines.join('\n');
 }

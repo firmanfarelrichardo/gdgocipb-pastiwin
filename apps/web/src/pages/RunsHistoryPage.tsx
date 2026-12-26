@@ -10,6 +10,7 @@ import {
 } from '@/components/domain/StatusBadge';
 import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
 import { Button } from '@/components/ui/button';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -66,6 +67,7 @@ export function RunsHistoryPage() {
     () => (statusFilter === 'ALL' ? runs : runs.filter((run) => run.status === statusFilter)),
     [runs, statusFilter],
   );
+  const runsPagination = usePagination(filtered, 8);
 
   const completedCount = useMemo(
     () => runs.filter((r) => r.status === 'COMPLETED').length,
@@ -217,7 +219,7 @@ export function RunsHistoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filtered.map((run) => (
+                {runsPagination.paginatedItems.map((run) => (
                   <TableRow key={run.id}>
                     <TableCell className="whitespace-nowrap px-3">
                       <DocModeBadge mode={run.doc_mode} />
@@ -253,6 +255,12 @@ export function RunsHistoryPage() {
                 ))}
               </TableBody>
             </Table>
+            <PaginationBar
+              currentPage={runsPagination.currentPage}
+              totalPages={runsPagination.totalPages}
+              onPageChange={runsPagination.setCurrentPage}
+              className="mt-4"
+            />
           </div>
         )}
       </div>

@@ -42,8 +42,23 @@ test('detectPhoneType classifies Indonesian mobile WA, office landline, and miss
   assert.equal(detectPhoneType('1234'), 'MISSING');
 });
 
-test('buildBusinessContextBlock formats full business context and knowledge facts deterministically', () => {
-  const block = buildBusinessContextBlock(BASE_WORKSPACE);
+test('buildBusinessContextBlock formats full business context, knowledge facts, and search feedback memories', () => {
+  const withFeedback: WorkspaceRecord = {
+    ...BASE_WORKSPACE,
+    business_context_json: {
+      ...DEFAULT_DEMO_BUSINESS_CONTEXT,
+      search_feedback_memories: [
+        {
+          id: 'fb-1',
+          company_name: 'Apotek Eceran Maju Jaya',
+          rating: 2,
+          note: 'Jangan rekomendasikan apotek eceran kecil, fokus hanya distributor PBF resmi.',
+          created_at: '2026-12-26T10:00:00.000Z',
+        },
+      ],
+    },
+  };
+  const block = buildBusinessContextBlock(withFeedback);
   assert.match(block, /=== KONTEKS PERUSAHAAN PENGIRIM ===/);
   assert.match(block, /Apotek Sehat Lampung/);
   assert.match(block, /Pencari Pemasok/);
@@ -51,6 +66,8 @@ test('buildBusinessContextBlock formats full business context and knowledge fact
   assert.match(block, /Fakta & Kebijakan Resmi Perusahaan/);
   assert.match(block, /1\.\s+Jam operasional apotek/);
   assert.match(block, /2\.\s+Legalitas lengkap: SIA/);
+  assert.match(block, /Memori Feedback Pengguna/);
+  assert.match(block, /\[Nilai 2\/10\] Apotek Eceran Maju Jaya/);
 });
 
 test('normalizeBusinessContext and normalizeChatPersonaConfig safely fall back on empty or malformed payloads', () => {

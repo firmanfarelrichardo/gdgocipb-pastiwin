@@ -11,10 +11,12 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FeatureIcon } from '@/components/brand';
 import { ScoreBadge } from '@/components/domain/ScoreBadge';
+import { SearchFeedbackDialog } from '@/components/domain/SearchFeedbackDialog';
 import { DataSourceBadge, LeadStatusBadge } from '@/components/domain/StatusBadge';
 import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -29,10 +31,12 @@ import { apiFetch, isApiClientError } from '@/lib/api';
 
 const STATUS_FILTERS: Array<{ id: 'ALL' | LeadStatus; label: string }> = [
   { id: 'ALL', label: 'Semua' },
+  { id: 'SHORTLISTED', label: 'Dipilih' },
   { id: 'QUALIFIED', label: 'Lolos' },
   { id: 'DOC_READY', label: 'Dokumen Siap' },
   { id: 'CONTACTED', label: 'Dihubungi' },
   { id: 'DISQUALIFIED', label: 'Gugur' },
+  { id: 'REJECTED_BY_USER', label: 'Diabaikan' },
   { id: 'NEW', label: 'Baru' },
   { id: 'FAILED', label: 'Gagal' },
 ];
@@ -80,6 +84,8 @@ export function LeadsDirectoryPage() {
   const [status, setStatus] = useState<'ALL' | LeadStatus>('ALL');
   const [source, setSource] = useState<'ALL' | DataSource>('ALL');
   const [scoreBand, setScoreBand] = useState<ScoreBand>('ALL');
+  const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
+  const pagination = usePagination(leads, 8);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -348,7 +354,7 @@ export function LeadsDirectoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {leads.map((lead) => {
+                {pagination.paginatedItems.map((lead) => {
                   const { rating, count } = getPlaceRating(lead);
                   return (
                     <TableRow key={lead.id}>
@@ -383,18 +389,44 @@ export function LeadsDirectoryPage() {
                         />
                       </TableCell>
                       <TableCell className="whitespace-nowrap px-3 text-right">
-                        <Button asChild variant="ghost" size="sm" className="h-8 rounded-full px-3 text-xs">
-                          <Link to={`/leads/${lead.id}`}>Audit</Link>
-                        </Button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setFeedbackTarget(lead.company_name)}
+                            className="h-8 rounded-full px-2.5 text-xs text-ink-secondary hover:text-primary"
+                          >
+                            <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Feedback</span>
+                          </Button>
+                          <Button asChild variant="ghost" size="sm" className="h-8 rounded-full px-3 text-xs">
+                            <Link to={`/leads/${lead.id}`}>Audit</Link>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
+            <PaginationBar
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              onPageChange={pagination.setCurrentPage}
+              className="mt-4"
+            />
           </div>
         )}
       </div>
+
+      <SearchFeedbackDialog
+        open={feedbackTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null);
+        }}
+        companyName={feedbackTarget ?? ''}
+      />
     </div>
   );
 }

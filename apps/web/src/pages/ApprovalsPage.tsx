@@ -46,6 +46,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PaginationBar, usePagination } from '@/components/ui/pagination';
 import { Textarea } from '@/components/ui/textarea';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { apiFetch, isApiClientError } from '@/lib/api';
@@ -100,6 +101,7 @@ export function ApprovalsPage() {
   const [rejectDialogOpen, setRejectDialogOpen] = useState<boolean>(false);
   const [rejectionNote, setRejectionNote] = useState<string>('');
   const [regenerateWithAi, setRegenerateWithAi] = useState<boolean>(true);
+  const queuePagination = usePagination(pendingItems, 6);
 
   const loadPendingQueue = useCallback(async () => {
     if (!workspaceId) return;
@@ -577,7 +579,7 @@ export function ApprovalsPage() {
             </div>
 
             <div className="space-y-2.5">
-              {pendingItems.map((item) => {
+              {queuePagination.paginatedItems.map((item) => {
                 const isActive = activeItem?.id === item.id;
                 const checked = selectedIds.includes(item.id);
                 const companyName = item.lead?.company_name ?? 'Mitra B2B';
@@ -659,6 +661,11 @@ export function ApprovalsPage() {
                   </div>
                 );
               })}
+              <PaginationBar
+                currentPage={queuePagination.currentPage}
+                totalPages={queuePagination.totalPages}
+                onPageChange={queuePagination.setCurrentPage}
+              />
             </div>
           </div>
 

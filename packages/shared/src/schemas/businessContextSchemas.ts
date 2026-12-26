@@ -24,6 +24,15 @@ const optionalLogoDataUrl = z.preprocess(
     .default(null),
 );
 
+export const SearchFeedbackMemorySchema = z.object({
+  id: z.string().min(1),
+  company_name: z.string().trim().min(1).max(160),
+  rating: z.number().int().min(1).max(10),
+  note: z.string().trim().min(3).max(400),
+  created_at: z.string(),
+});
+export type SearchFeedbackMemory = z.infer<typeof SearchFeedbackMemorySchema>;
+
 export const BusinessContextSchema = z.object({
   business_role: BusinessRoleSchema.default('BUYER'),
   business_summary: z.string().trim().max(1000).default(''),
@@ -34,6 +43,7 @@ export const BusinessContextSchema = z.object({
   communication_tone: CommunicationToneSchema.default('PROFESIONAL_HANGAT'),
   knowledge_facts: z.array(z.string().trim().min(1).max(300)).max(25).default([]),
   company_logo_data_url: optionalLogoDataUrl,
+  search_feedback_memories: z.array(SearchFeedbackMemorySchema).max(50).default([]),
 });
 export type BusinessContext = z.infer<typeof BusinessContextSchema>;
 
@@ -93,6 +103,7 @@ export const DEFAULT_DEMO_BUSINESS_CONTEXT: BusinessContext = {
     'Kebutuhan utama: obat generik esensial, vitamin, dan alat kesehatan habis pakai.',
   ],
   company_logo_data_url: null,
+  search_feedback_memories: [],
 };
 
 export const DEFAULT_DEMO_CHAT_PERSONA_CONFIG: ChatPersonaConfig = {
