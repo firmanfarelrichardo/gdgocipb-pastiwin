@@ -84,7 +84,7 @@ const CHAT_GOAL_OPTIONS: Array<{ id: ChatDefaultGoal; label: string }> = [
 ];
 
 export function SettingsPage() {
-  const { workspaceId, workspace, modelSource, isLoading, refreshWorkspace } = useWorkspace();
+  const { workspaceId, workspace, isLoading, refreshWorkspace } = useWorkspace();
 
   // Tab 1: Profil & Konteks Bisnis AI
   const [businessName, setBusinessName] = useState('');
@@ -457,15 +457,6 @@ export function SettingsPage() {
               BYOK
             </span>
           </h1>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Badge variant={modelSource === 'BYOK' ? 'pastelSky' : 'pastelSage'} className="font-mono">
-            {modelSource === 'BYOK' ? 'Mode Aktif: BYOK' : 'Mode Aktif: System AI'}
-          </Badge>
-          <Badge variant="outline" className="rounded-full font-mono text-[11px]">
-            {workspaceId}
-          </Badge>
         </div>
       </div>
 

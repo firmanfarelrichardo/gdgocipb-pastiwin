@@ -1,6 +1,5 @@
 import {
   Building2,
-  Cpu,
   FileText,
   History,
   Home,
@@ -22,7 +21,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -301,12 +299,6 @@ function SidebarNavContent({
             <p className="truncate text-xs font-medium text-white">
               {businessName ?? 'Sesi Workspace Belum Aktif'}
             </p>
-            <p
-              className="mt-0.5 truncate font-mono text-[11px] text-rail-muted"
-              title={workspaceId ?? 'Belum masuk sesi'}
-            >
-              {workspaceId ?? 'no-workspace-session'}
-            </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {workspaceId ? (
                 <button
@@ -350,7 +342,6 @@ export function AppLayout({ children }: AppLayoutProps) {
     workspaceId,
     workspace,
     pendingApprovalCount,
-    modelSource,
     isResetting,
     resetDemo,
     logout,
@@ -499,59 +490,40 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <span
-                className="hidden max-w-[168px] items-center truncate rounded-full border border-[rgba(55,53,47,0.08)] bg-panel-muted px-3 py-1 font-mono text-xs text-ink-secondary md:inline-flex"
-                title={workspaceId ? `Workspace aktif: ${workspaceId}` : 'Belum masuk sesi workspace'}
-              >
-                {workspaceId ?? 'no-session'}
-              </span>
-
-              <Link
-                to="/settings"
-                aria-label={`Sumber AI aktif: ${modelSource === 'BYOK' ? 'BYOK' : 'System AI'}. Buka pengaturan.`}
-                className="rounded-full focus-visible:outline-none"
-              >
-                <Badge
-                  variant={modelSource === 'BYOK' ? 'pastelSky' : 'pastelSage'}
-                  className="h-7 gap-1.5 px-3 font-mono text-[11.5px]"
-                >
-                  <Cpu className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span>{modelSource === 'BYOK' ? 'BYOK' : 'System AI'}</span>
-                </Badge>
-              </Link>
-
-              <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="destructive" size="sm" className="rounded-full px-3 sm:px-3.5">
-                    <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="sm:hidden">Reset</span>
-                    <span className="hidden sm:inline">Reset Data Demo</span>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Reset Data Demo Workspace?</DialogTitle>
-                    <DialogDescription>
-                      Seluruh data transaksi (mitra, dokumen, riwayat run, dan antrean approval)
-                      pada workspace aktif akan dihapus dan dikembalikan ke 3 data contoh awal.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <DialogClose asChild>
-                      <Button variant="secondary" disabled={isResetting}>
-                        Batal
-                      </Button>
-                    </DialogClose>
-                    <Button
-                      variant="destructiveSolid"
-                      onClick={() => void handleConfirmReset()}
-                      disabled={isResetting}
-                    >
-                      {isResetting ? 'Mereset...' : 'Ya, Reset Data Demo'}
+              {workspace?.is_demo ? (
+                <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="destructive" size="sm" className="rounded-full px-3 sm:px-3.5">
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="sm:hidden">Reset</span>
+                      <span className="hidden sm:inline">Reset Data Demo</span>
                     </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Reset Data Demo Workspace?</DialogTitle>
+                      <DialogDescription>
+                        Seluruh data transaksi (mitra, dokumen, riwayat run, dan antrean approval)
+                        pada sesi demo ini akan dihapus dan dikembalikan ke data contoh awal.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="secondary" disabled={isResetting}>
+                          Batal
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        variant="destructiveSolid"
+                        onClick={() => void handleConfirmReset()}
+                        disabled={isResetting}
+                      >
+                        {isResetting ? 'Mereset...' : 'Ya, Reset Data Demo'}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              ) : null}
             </div>
           </div>
         </header>
@@ -591,9 +563,6 @@ export function AppLayout({ children }: AppLayoutProps) {
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-ink-primary">
                     {workspace?.business_name ?? 'Workspace TemuinRekan'}
-                  </p>
-                  <p className="truncate font-mono text-[11px] text-ink-muted">
-                    {workspaceId ?? 'no-workspace-session'}
                   </p>
                 </div>
                 <button
