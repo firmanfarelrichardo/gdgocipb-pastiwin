@@ -144,6 +144,29 @@ export function buildMailtoUrl(
 }
 
 /**
+ * Menyusun tautan Gmail Web Compose agar langsung membuka tab Gmail di browser
+ * (tidak membuka Outlook desktop) dengan tujuan, subjek, dan isi pesan sudah terisi.
+ */
+export function buildGmailComposeUrl(
+  email: string | null | undefined,
+  subject: string | null | undefined,
+  body: string,
+): string | null {
+  const trimmed = email?.trim();
+  if (!trimmed || !trimmed.includes('@')) return null;
+  const safeSubject = (subject?.trim() || 'Penawaran Kerja Sama B2B').slice(0, 180);
+  const safeBody = body.trim().slice(0, 1500);
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: trimmed,
+    su: safeSubject,
+    body: safeBody,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
+/**
  * FR-03 Architectural Hard Lock:
  * Fungsi pengiriman sandbox HANYA hidup di route HTTP terverifikasi persetujuan manusia.
  * Tidak pernah didaftarkan di toolRegistry.ts dan tidak pernah mengirim cold-blast
@@ -159,6 +182,7 @@ async function dispatchToSandbox(params: {
 }): Promise<{
   whatsappPreviewUrl: string | null;
   mailtoUrl: string | null;
+  gmailComposeUrl: string | null;
   phoneType: PhoneType;
   testEmailStatus: TestEmailStatus;
   sandboxPayload: Record<string, unknown>;
@@ -194,6 +218,7 @@ async function dispatchToSandbox(params: {
     item.lead?.email?.trim() ||
     (effectiveEmailMode === 'TEST_EMAIL' ? workspace.test_email?.trim() || null : null);
   const mailtoUrl = buildMailtoUrl(mailtoRecipient, baseSubject, item.draft_message);
+  const gmailComposeUrl = buildGmailComposeUrl(mailtoRecipient, baseSubject, item.draft_message);
 
   let testEmailStatus: TestEmailStatus = 'SKIPPED';
   let emailNote: string | undefined;
@@ -244,6 +269,7 @@ async function dispatchToSandbox(params: {
     emailTargetMode: effectiveEmailMode,
     whatsappPreviewUrl,
     mailtoUrl,
+    gmailComposeUrl,
     phoneType,
     channel: item.channel,
     companyName: item.lead?.company_name ?? 'Mitra B2B',
@@ -257,7 +283,14 @@ async function dispatchToSandbox(params: {
     ...(emailNote ? { note: emailNote } : {}),
   };
 
-  return { whatsappPreviewUrl, mailtoUrl, phoneType, testEmailStatus, sandboxPayload };
+  return {
+    whatsappPreviewUrl,
+    mailtoUrl,
+    gmailComposeUrl,
+    phoneType,
+    testEmailStatus,
+    sandboxPayload,
+  };
 }
 
 function deriveProposalFileName(fileUrl: string, docMode: DocMode): string {
@@ -783,6 +816,7 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
           approval_status: 'SENT',
           whatsappPreviewUrl: dispatched.whatsappPreviewUrl,
           mailtoUrl: dispatched.mailtoUrl,
+          gmailComposeUrl: dispatched.gmailComposeUrl,
           phoneType: dispatched.phoneType,
           sandboxStatus: 'DELIVERED_TO_SANDBOX',
           testEmailStatus: dispatched.testEmailStatus,
@@ -846,6 +880,7 @@ export function createOutreachRouter(customDeps?: Partial<OutreachRouteDeps>): R
             approval_status: 'SENT',
             whatsappPreviewUrl: dispatched.whatsappPreviewUrl,
             mailtoUrl: dispatched.mailtoUrl,
+            gmailComposeUrl: dispatched.gmailComposeUrl,
             phoneType: dispatched.phoneType,
             sandboxStatus: 'DELIVERED_TO_SANDBOX',
             testEmailStatus: dispatched.testEmailStatus,

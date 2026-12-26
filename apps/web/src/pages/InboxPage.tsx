@@ -47,7 +47,7 @@ function buildFallbackWaUrl(phone: string | null | undefined, message: string): 
   return `https://wa.me/${digits}?text=${encodeURIComponent(message.slice(0, 1200))}`;
 }
 
-function buildFallbackMailtoUrl(
+function buildFallbackGmailUrl(
   email: string | null | undefined,
   subject: string | null | undefined,
   body: string,
@@ -56,7 +56,14 @@ function buildFallbackMailtoUrl(
   if (!trimmed || !trimmed.includes('@')) return null;
   const safeSubject = (subject?.trim() || 'Penawaran Kerja Sama B2B').slice(0, 180);
   const safeBody = body.trim().slice(0, 1500);
-  return `mailto:${trimmed}?subject=${encodeURIComponent(safeSubject)}&body=${encodeURIComponent(safeBody)}`;
+  const params = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to: trimmed,
+    su: safeSubject,
+    body: safeBody,
+  });
+  return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
 function getTestEmailStatusLabel(status: unknown): {
@@ -142,11 +149,23 @@ export function InboxPage() {
         item.lead?.whatsapp_number ?? item.lead?.phone,
         item.draft_message,
       );
-    const payloadMailtoUrl =
-      payload && typeof payload.mailtoUrl === 'string' ? payload.mailtoUrl : null;
-    const mailtoUrl =
-      payloadMailtoUrl ??
-      buildFallbackMailtoUrl(item.lead?.email, item.subject, item.draft_message);
+    const payloadGmailUrl =
+      payload && typeof payload.gmailComposeUrl === 'string'
+        ? payload.gmailComposeUrl
+        : null;
+    const targetEmailFromPayload =
+      payload && typeof payload.recipientEmail === 'string'
+        ? payload.recipientEmail
+        : payload && typeof payload.targetEmail === 'string'
+          ? payload.targetEmail
+          : null;
+    const gmailUrl =
+      payloadGmailUrl ??
+      buildFallbackGmailUrl(
+        item.lead?.email ?? targetEmailFromPayload,
+        item.subject,
+        item.draft_message,
+      );
     const phoneType =
       (payload && typeof payload.phoneType === 'string' ? payload.phoneType : null) ??
       item.lead?.phone_type ??
@@ -223,11 +242,11 @@ export function InboxPage() {
               )
             ) : null}
 
-            {item.approval_status === 'SENT' && mailtoUrl ? (
+            {item.approval_status === 'SENT' && gmailUrl ? (
               <Button asChild size="sm" variant="secondary" className="min-h-[38px] rounded-full sm:min-h-[34px]">
-                <a href={mailtoUrl}>
+                <a href={gmailUrl} target="_blank" rel="noreferrer">
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Buka Email</span>
+                  <span>Buka Gmail</span>
                 </a>
               </Button>
             ) : null}

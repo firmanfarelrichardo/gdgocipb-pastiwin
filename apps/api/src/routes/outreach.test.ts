@@ -481,6 +481,11 @@ test('PATCH /:id/contact upgrades landline to WA + email, and approve supports L
     assert.ok(
       approveBody.results[0]?.mailtoUrl?.startsWith('mailto:pengadaan@sinarpharma.co.id?subject='),
     );
+    assert.ok(
+      approveBody.results[0]?.gmailComposeUrl?.startsWith(
+        'https://mail.google.com/mail/?view=cm&fs=1&to=pengadaan%40sinarpharma.co.id',
+      ),
+    );
     assert.equal(approveBody.results[0]?.testEmailStatus, 'SENT_VIA_RESEND');
     assert.equal(sentEmails.length, 1);
     assert.equal(sentEmails[0]?.to, 'pengadaan@sinarpharma.co.id');

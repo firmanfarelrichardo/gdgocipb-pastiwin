@@ -480,7 +480,7 @@ export function ApprovalsPage() {
                       : 'Atur test_email di Settings terlebih dahulu'
                     : opt.id === 'LEAD_EMAIL'
                       ? 'Kirim ke email mitra yang diinput manual oleh Anda'
-                      : 'Hanya catat di Sandbox & sediakan tombol wa.me / mailto:'
+                      : 'Hanya catat di Sandbox & sediakan tombol WhatsApp / Gmail'
                 }
                 className={`min-h-[32px] cursor-pointer rounded-full px-3 text-[11.5px] font-medium transition-colors ${
                   emailTargetMode === opt.id
@@ -537,7 +537,7 @@ export function ApprovalsPage() {
                   ? `Test Email (${workspace?.test_email ?? 'belum diatur'})`
                   : emailTargetMode === 'LEAD_EMAIL'
                     ? 'Email Mitra Manual'
-                    : 'Sandbox + wa.me / mailto:'}
+                    : 'Sandbox + WhatsApp / Gmail'}
               </span>
             </div>
             <Button
@@ -918,7 +918,7 @@ export function ApprovalsPage() {
           <DialogHeader>
             <DialogTitle>Penawaran Disetujui &amp; Siap Dikirim</DialogTitle>
             <DialogDescription>
-              Semua draf telah dicatat di Sandbox Inbox. Gunakan tombol di bawah untuk membuka WhatsApp atau Email client langsung dengan isi pesan dan tautan dokumen terisi.
+              Semua draf telah dicatat di Sandbox Inbox. Gunakan tombol di bawah untuk langsung membuka WhatsApp atau tab Gmail Web dengan isi pesan dan tautan dokumen terisi.
             </DialogDescription>
           </DialogHeader>
 
@@ -958,11 +958,15 @@ export function ApprovalsPage() {
                     </Badge>
                   )}
 
-                  {entry.result.mailtoUrl ? (
+                  {entry.result.gmailComposeUrl ? (
                     <Button asChild size="sm" variant="secondary" className="min-h-[36px] rounded-full">
-                      <a href={entry.result.mailtoUrl}>
+                      <a
+                        href={entry.result.gmailComposeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Buka Email (mailto:)</span>
+                        <span>Buka Gmail</span>
                       </a>
                     </Button>
                   ) : null}
@@ -988,7 +992,7 @@ export function ApprovalsPage() {
           <DialogHeader>
             <DialogTitle>Kirim {selectedIds.length} Penawaran ke Sandbox?</DialogTitle>
             <DialogDescription>
-              Semua pesan yang dicentang akan disetujui dan dicatat di Sandbox Inbox dengan tombol langsung WhatsApp (wa.me) dan Email (mailto:).
+              Semua pesan yang dicentang akan disetujui dan dicatat di Sandbox Inbox dengan tombol langsung WhatsApp (wa.me) dan Gmail Web.
               {emailTargetMode === 'TEST_EMAIL'
                 ? workspace?.test_email
                   ? ` Salinan Resend dikirim ke ${workspace.test_email}.`

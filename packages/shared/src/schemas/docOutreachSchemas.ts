@@ -169,6 +169,7 @@ export const ApproveResultItemSchema = z.object({
   approval_status: z.literal('SENT'),
   whatsappPreviewUrl: z.string().url().nullable(),
   mailtoUrl: z.string().nullable().optional(),
+  gmailComposeUrl: z.string().url().nullable().optional(),
   phoneType: PhoneTypeSchema.optional(),
   sandboxStatus: z.literal('DELIVERED_TO_SANDBOX'),
   testEmailStatus: TestEmailStatusSchema,
