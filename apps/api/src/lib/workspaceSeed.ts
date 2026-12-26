@@ -286,6 +286,16 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
         executive_summary:
           'Distributor PBF resmi di Bandar Lampung dengan reputasi ulasan 4.7 dan kontak kantor lengkap.',
         recommended_angle: 'Tawarkan kerja sama pengadaan rutin bulanan untuk Apotek Sehat Lampung.',
+        identified_problems: [
+          'Membutuhkan mitra apotek ritel berizin lengkap dengan permintaan obat generik & vitamin yang stabil setiap bulan.',
+          'Sering menghadapi pola pemesanan mendadak dari apotek kecil tanpa jadwal restok terencana.',
+        ],
+        our_solutions: [
+          'Apotek Sehat Lampung berkomitmen pada kontrak pemesanan terjadwal (mingguan/bulanan) senilai Rp 15-50 juta/bulan.',
+          'Seluruh dokumen legalitas SIA, SIPA aktif, dan NPWP siap dilampirkan sejak awal untuk mempercepat onboarding mitra.',
+        ],
+        collaboration_value:
+          'PT Farma Nusantara memperoleh mitra outlet aktif berpembayaran tertib, sementara Apotek Sehat Lampung mengamankan pasokan obat esensial resmi dengan harga distributor.',
       },
       status: 'DOC_READY',
       is_custom: false,
@@ -351,6 +361,16 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
         executive_summary:
           'PBF aktif wilayah Lampung dengan pengiriman rutin ke apotek mitra dan layanan responsif.',
         recommended_angle: 'Tekankan kebutuhan stok obat generik dan vitamin secara terjadwal.',
+        identified_problems: [
+          'Perlu memperluas jaringan apotek aktif di pusat kota Bandar Lampung dengan tingkat repeat order tinggi.',
+          'Membutuhkan kejelasan estimasi volume bulanan untuk menjaga perputaran stok obat generik.',
+        ],
+        our_solutions: [
+          'Memberikan jadwal permintaan rutin obat generik, vitamin, dan alkes dengan proyeksi kuantitas yang terukur.',
+          'Skema pembayaran disiplin termin 14-30 hari yang meringankan pengelolaan piutang distributor.',
+        ],
+        collaboration_value:
+          'Sinergi distribusi rutin yang mempercepat perputaran stok PT Medika Lampung sekaligus menjaga ketersediaan obat di Apotek Sehat Lampung.',
       },
       status: 'CONTACTED',
       is_custom: false,
@@ -413,6 +433,16 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
           'PBF aktif di Bandar Lampung yang telah dipilih manusia untuk dilanjutkan ke Document Studio (kontak masih telepon kabel kantor).',
         recommended_angle:
           'Tawarkan kerja sama suplai bulanan dan lengkapi nomor WhatsApp/email PIC sebelum kirim.',
+        identified_problems: [
+          'Kanal komunikasi pemesanan masih bergantung pada telepon kabel kantor (0721-482100) sehingga proses koordinasi order reguler rentan lambat.',
+          'Membutuhkan mitra apotek berizin lengkap di koridor Kedaton/Bandar Lampung dengan volume order rutin untuk menstabilkan penjualan PBF.',
+        ],
+        our_solutions: [
+          'Apotek Sehat Lampung menawarkan skema pengadaan terstruktur (PO rutin bulanan & daftar SKU tetap) sehingga alur order lebih efisien bagi tim sales PBF.',
+          'Kelengkapan SIA, SIPA, dan NPWP kami mempercepat registrasi pelanggan B2B tanpa hambatan verifikasi legalitas.',
+        ],
+        collaboration_value:
+          'PT Sinar Pharma Mandiri mendapatkan akun apotek reguler bervolume stabil di Bandar Lampung, sementara kami memperoleh jalur suplai obat & alkes resmi yang dekat.',
       },
       status: 'SHORTLISTED',
       is_custom: false,
@@ -538,6 +568,16 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
           'Distributor alat kesehatan bereputasi tinggi dengan kontak WA dan email resmi siap diajak kerja sama suplai apotek.',
         recommended_angle:
           'Ajukan kerja sama pengadaan alat kesehatan habis pakai dan suplemen rutin bulanan dengan termin 14-30 hari.',
+        identified_problems: [
+          'Membutuhkan mitra apotek ritel yang rutin menyerap produk alat kesehatan habis pakai (masker medis, perban, tensimeter, strip uji) di Bandar Lampung.',
+          'Memerlukan mitra dengan jam operasional panjang agar penjualan ritel produk alkes bergerak cepat.',
+        ],
+        our_solutions: [
+          'Apotek Sehat Lampung beroperasi Senin-Sabtu 08.00-21.00 WIB dengan permintaan konsisten alat kesehatan habis pakai dan vitamin.',
+          'Siap melakukan pemesanan rutin terpadu dengan dokumen SIA/SIPA lengkap dan termin pembayaran jelas.',
+        ],
+        collaboration_value:
+          'Memperkuat kanal penjualan ritel PT Nusantara Alkes Lampung sekaligus melengkapi lini alat kesehatan di Apotek Sehat Lampung.',
       },
       status: 'SHORTLISTED',
       is_custom: false,
@@ -599,6 +639,16 @@ export async function seedWorkspace(workspaceId: string): Promise<SeedWorkspaceR
           'Distributor PBF regional Lampung yang aktif dengan jaringan pengiriman antarkota.',
         recommended_angle:
           'Tawarkan kerja sama suplai obat generik reguler untuk cabang apotek di Bandar Lampung.',
+        identified_problems: [
+          'Berbasis di Kota Metro sehingga membutuhkan mitra apotek bervolume konsisten di Bandar Lampung agar rute pengiriman antarkota semakin efisien.',
+          'Belum mencantumkan nomor WhatsApp atau email pemesanan cepat di direktori publik.',
+        ],
+        our_solutions: [
+          'Menyediakan konsolidasi PO rutin bulanan dalam satu jadwal pengiriman tetap ke Bandar Lampung.',
+          'Administrasi pemesanan rapi dengan berkas legalitas SIA/SIPA dan NPWP siap diverifikasi.',
+        ],
+        collaboration_value:
+          'Meningkatkan utilisasi armada kirim Metro-Bandar Lampung milik CV Bintang Farma sekaligus menambah pemasok cadangan obat generik bagi Apotek Sehat Lampung.',
       },
       status: 'SHORTLISTED',
       is_custom: false,
