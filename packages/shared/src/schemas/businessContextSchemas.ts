@@ -10,6 +10,20 @@ export const CommunicationToneSchema = z.enum([
 ]);
 export type CommunicationTone = z.infer<typeof CommunicationToneSchema>;
 
+const optionalLogoDataUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  z
+    .string()
+    .max(400_000, 'Ukuran logo terlalu besar. Gunakan gambar PNG/JPG maks. 300 KB.')
+    .refine(
+      (val) => /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+      'Format logo harus berupa gambar PNG, JPG, atau WebP.',
+    )
+    .nullable()
+    .optional()
+    .default(null),
+);
+
 export const BusinessContextSchema = z.object({
   business_role: BusinessRoleSchema.default('BUYER'),
   business_summary: z.string().trim().max(1000).default(''),
@@ -19,6 +33,7 @@ export const BusinessContextSchema = z.object({
   budget_or_order_range: z.string().trim().max(300).default(''),
   communication_tone: CommunicationToneSchema.default('PROFESIONAL_HANGAT'),
   knowledge_facts: z.array(z.string().trim().min(1).max(300)).max(25).default([]),
+  company_logo_data_url: optionalLogoDataUrl,
 });
 export type BusinessContext = z.infer<typeof BusinessContextSchema>;
 
@@ -77,6 +92,7 @@ export const DEFAULT_DEMO_BUSINESS_CONTEXT: BusinessContext = {
     'Legalitas lengkap: SIA, SIPA aktif, dan NPWP badan usaha siap dilampirkan.',
     'Kebutuhan utama: obat generik esensial, vitamin, dan alat kesehatan habis pakai.',
   ],
+  company_logo_data_url: null,
 };
 
 export const DEFAULT_DEMO_CHAT_PERSONA_CONFIG: ChatPersonaConfig = {

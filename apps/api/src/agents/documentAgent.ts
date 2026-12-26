@@ -10,7 +10,10 @@ import {
   type SseAgentEvent,
 } from '@temuinrekan/shared';
 import { requireSupabaseAdmin } from '../config/supabase.js';
-import { buildBusinessContextBlock } from '../lib/businessContextPrompt.js';
+import {
+  buildBusinessContextBlock,
+  normalizeBusinessContext,
+} from '../lib/businessContextPrompt.js';
 import {
   DOCX_MIME_TYPE,
   PDF_MIME_TYPE,
@@ -388,9 +391,16 @@ export async function runDocumentAgent(
     return { proposal, usage };
   }
 
-  // MODE 3: AI_PDF (Generate Proposal PDF bermerek bisnis dari nol)
+  // MODE 3: AI_PDF (Generate Proposal PDF resmi bergaya korporat dari nol)
   const priceRanges = DEFAULT_AI_PROPOSAL_PRICE_RANGES;
   const businessContextBlock = buildBusinessContextBlock(params.workspace);
+  const businessCtx = normalizeBusinessContext(params.workspace.business_context_json);
+  const partnerPic =
+    typeof params.lead.contact_info_json?.pic_name === 'string' &&
+    params.lead.contact_info_json.pic_name.trim().length > 0
+      ? params.lead.contact_info_json.pic_name.trim()
+      : null;
+
   const userPrompt = [
     'MODE: AI_PDF',
     `Tujuan kerja sama pengguna: ${params.goalPrompt}`,
@@ -400,15 +410,40 @@ export async function runDocumentAgent(
       category: params.lead.category,
       city: params.lead.city,
       address: params.lead.address,
-      qualification_score: params.lead.qualification_score,
+      pic_name: partnerPic,
     })}`,
-    `Ringkasan Audit: ${params.audit.executive_summary}`,
+    `Catatan Riset Internal tentang Mitra (gunakan sebagai wawasan bisnis, JANGAN pernah menyebut kata "skor audit", "poin rubrik", "AI", atau angka skor di dalam isi proposal): ${params.audit.executive_summary}`,
     `Sudut Penawaran: ${params.audit.recommended_angle}`,
-    `Bukti Kriteria: ${JSON.stringify(params.audit.criteria_scores)}`,
     `Rentang harga paket default (gunakan kecuali konteks bisnis atau pengguna menyebut anggaran lain): Basic Rp ${priceRanges.Basic.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Basic.maxIdr.toLocaleString('id-ID')}, Pro Rp ${priceRanges.Pro.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Pro.maxIdr.toLocaleString('id-ID')}, Enterprise Rp ${priceRanges.Enterprise.minIdr.toLocaleString('id-ID')} - Rp ${priceRanges.Enterprise.maxIdr.toLocaleString('id-ID')}.`,
+    'Tulis proposal kerja sama B2B resmi berbahasa Indonesia baku yang konkret, natural, dan siap dikirim langsung ke pimpinan mitra (bukan teks generik).',
     'WAJIB kembalikan HANYA objek JSON dengan nama key PERSIS seperti struktur berikut (jangan ganti nama key):',
-    '{"proposal_title":"string >= 5 karakter","identified_gaps":["poin 1","poin 2"],"proposed_solutions":["solusi 1","solusi 2"],"packages":[{"tier":"Basic","name":"nama paket","price_idr":2500000,"deliverables":["item 1","item 2"]},{"tier":"Pro","name":"nama paket","price_idr":6000000,"deliverables":["item 1","item 2"]},{"tier":"Enterprise","name":"nama paket","price_idr":15000000,"deliverables":["item 1","item 2"]}],"recommended_tier":"Pro"}',
-    'ATURAN KETAT: array "packages" WAJIB berisi tepat 3 objek, "tier" dan "recommended_tier" WAJIB persis salah satu dari "Basic", "Pro", atau "Enterprise" (jangan tambah kata lain), "price_idr" berupa angka bulat positif (bukan string), "identified_gaps" 2-4 poin, "proposed_solutions" 2-4 poin, setiap paket minimal 2 deliverables yang selaras dengan KONTEKS PERUSAHAAN PENGIRIM.',
+    JSON.stringify({
+      proposal_title: 'Proposal Kerja Sama <Spesifik> untuk <Nama Mitra>',
+      executive_summary: '1 paragraf pembuka resmi (3-4 kalimat) mengenai tujuan kemitraan & nilai bersama.',
+      understanding_of_need: '1 paragraf pemahaman kebutuhan operasional mitra secara sopan & profesional tanpa menyebut skor audit.',
+      solution_overview: '1 paragraf ringkasan pendekatan kerja sama dari perusahaan pengirim.',
+      identified_gaps: ['kebutuhan operasional 1', 'kebutuhan operasional 2'],
+      proposed_solutions: ['solusi konkret 1', 'solusi konkret 2'],
+      feature_benefits: [
+        { feature: 'Layanan/Fokus 1', benefit: 'Manfaat terukur bagi mitra 1' },
+        { feature: 'Layanan/Fokus 2', benefit: 'Manfaat terukur bagi mitra 2' },
+        { feature: 'Layanan/Fokus 3', benefit: 'Manfaat terukur bagi mitra 3' },
+      ],
+      packages: [
+        { tier: 'Basic', name: 'nama paket', price_idr: 2500000, deliverables: ['deliverable 1', 'deliverable 2'] },
+        { tier: 'Pro', name: 'nama paket', price_idr: 6000000, deliverables: ['deliverable 1', 'deliverable 2'] },
+        { tier: 'Enterprise', name: 'nama paket', price_idr: 15000000, deliverables: ['deliverable 1', 'deliverable 2'] },
+      ],
+      recommended_tier: 'Pro',
+      proposed_schedule: [
+        { phase: 'Tahap 1: Penyelarasan', timeline: 'Minggu 1', deliverable: 'output tahap 1' },
+        { phase: 'Tahap 2: Implementasi', timeline: 'Minggu 2 - 3', deliverable: 'output tahap 2' },
+        { phase: 'Tahap 3: Evaluasi & Rutin', timeline: 'Minggu 4+', deliverable: 'output tahap 3' },
+      ],
+      terms_and_conditions: ['Ketentuan 1 yang relevan dengan konteks usaha pengirim', 'Ketentuan 2'],
+      closing_statement: '1 paragraf penutup sopan dengan ajakan diskusi singkat & kontak pengirim.',
+    }),
+    'ATURAN KETAT: array "packages" WAJIB berisi tepat 3 objek, "tier" dan "recommended_tier" WAJIB persis salah satu dari "Basic", "Pro", atau "Enterprise" (jangan tambah kata lain), "price_idr" berupa angka bulat positif (bukan string), "identified_gaps" 2-4 poin, "proposed_solutions" 2-4 poin, "feature_benefits" 3-4 item, "proposed_schedule" 3 tahap, "terms_and_conditions" 2-4 poin, dan seluruh isi WAJIB selaras dengan KONTEKS PERUSAHAAN PENGIRIM.',
   ].join('\n');
 
   const llmRes = await deps.generateJson({
@@ -427,12 +462,15 @@ export async function runDocumentAgent(
       businessType: params.workspace.business_type,
       ownerName: params.workspace.owner_name,
       contactInfo: params.workspace.contact_info,
+      operatingRegion: businessCtx.operating_region || null,
+      logoDataUrl: businessCtx.company_logo_data_url ?? null,
     },
     partner: {
       companyName: params.lead.company_name,
       category: params.lead.category,
       city: params.lead.city,
       address: params.lead.address,
+      picName: partnerPic,
       qualificationScore: params.lead.qualification_score,
     },
     content,

@@ -3,7 +3,7 @@ import {
   ProposalDetailResponseSchema,
   type ProposalDetailResponse,
 } from '@temuinrekan/shared';
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, FileText } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, FileText } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand';
@@ -12,7 +12,6 @@ import { WorkspaceGateCard } from '@/components/domain/WorkspaceGateCard';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -238,76 +237,103 @@ export function DocumentPreviewPage() {
           </div>
         ) : null}
 
-        {/* Mode 3: AI Generated Proposal PDF structured summary */}
+        {/* Mode 3: AI Generated Proposal PDF clean typographic summary (tanpa container bertumpuk) */}
         {doc.doc_mode === 'AI_PDF' && aiContent ? (
           <div className="mt-6 space-y-6">
-            <h2 className="font-serif text-2xl font-medium text-ink-primary">
-              {aiContent.proposal_title}
-            </h2>
+            <div className="space-y-2">
+              <h2 className="font-serif text-2xl font-medium text-ink-primary">
+                {aiContent.proposal_title}
+              </h2>
+              {aiContent.executive_summary ? (
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {aiContent.executive_summary}
+                </p>
+              ) : null}
+            </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-2xl bg-pastel-butter/45 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#5C430B]">
-                  Temuan Audit
-                </p>
-                <ul className="mt-2 space-y-1.5 text-sm text-ink-primary">
-                  {aiContent.identified_gaps.map((gap, index) => (
-                    <li key={gap}>
-                      {index + 1}. {gap}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-2xl bg-pastel-sage/65 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#1E4B35]">
-                  Solusi Diusulkan
-                </p>
-                <ul className="mt-2 space-y-1.5 text-sm text-ink-primary">
-                  {aiContent.proposed_solutions.map((sol, index) => (
-                    <li key={sol}>
-                      {index + 1}. {sol}
-                    </li>
-                  ))}
-                </ul>
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-primary">
+                Ruang Lingkup &amp; Manfaat bagi Mitra
+              </h3>
+              <div className="overflow-x-auto border border-[rgba(55,53,47,0.12)]">
+                <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+                  <thead className="border-b border-[rgba(55,53,47,0.12)] bg-panel-muted/70 text-xs text-ink-secondary">
+                    <tr>
+                      <th className="w-[44%] border-r border-[rgba(55,53,47,0.1)] px-4 py-2.5 font-semibold">
+                        Kebutuhan / Fokus Kerja Sama
+                      </th>
+                      <th className="w-[56%] px-4 py-2.5 font-semibold">
+                        Solusi &amp; Manfaat
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(55,53,47,0.08)]">
+                    {(aiContent.feature_benefits && aiContent.feature_benefits.length > 0
+                      ? aiContent.feature_benefits
+                      : aiContent.proposed_solutions.map((sol, idx) => ({
+                          feature: aiContent.identified_gaps[idx] ?? `Fokus ${idx + 1}`,
+                          benefit: sol,
+                        }))
+                    ).map((row, idx) => (
+                      <tr key={`fb-${idx}`}>
+                        <td className="border-r border-[rgba(55,53,47,0.08)] px-4 py-3 align-top text-ink-primary">
+                          {row.feature}
+                        </td>
+                        <td className="px-4 py-3 align-top text-ink-secondary">{row.benefit}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {aiContent.packages.map((pkg) => {
-                const isRec = pkg.tier === aiContent.recommended_tier;
-                return (
-                  <div
-                    key={pkg.tier}
-                    className={`rounded-2xl border p-4 ${
-                      isRec
-                        ? 'border-primary bg-pastel-sage/45 shadow-surface-1'
-                        : 'border-[rgba(55,53,47,0.08)] bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-primary-hover">
-                        {pkg.tier}
-                      </span>
-                      {isRec ? <Badge variant="pastelSage">Rekomendasi</Badge> : null}
-                    </div>
-                    <p className="mt-2 text-sm font-semibold text-ink-primary">{pkg.name}</p>
-                    <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-rail">
-                      Rp {idr.format(pkg.price_idr)}
-                    </p>
-                    <ul className="mt-3 space-y-1.5 text-xs text-ink-secondary">
-                      {pkg.deliverables.map((item) => (
-                        <li key={item} className="flex items-start gap-1.5">
-                          <CheckCircle2
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-primary">
+                Skema Penawaran &amp; Estimasi Investasi
+              </h3>
+              <div className="overflow-x-auto border border-[rgba(55,53,47,0.12)]">
+                <table className="w-full min-w-[520px] border-collapse text-left text-sm">
+                  <thead className="border-b border-[rgba(55,53,47,0.12)] bg-panel-muted/70 text-xs text-ink-secondary">
+                    <tr>
+                      <th className="w-[26%] border-r border-[rgba(55,53,47,0.1)] px-4 py-2.5 font-semibold">
+                        Paket
+                      </th>
+                      <th className="w-[52%] border-r border-[rgba(55,53,47,0.1)] px-4 py-2.5 font-semibold">
+                        Ruang Lingkup &amp; Deliverables
+                      </th>
+                      <th className="w-[22%] px-4 py-2.5 text-right font-semibold">
+                        Estimasi Nilai
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(55,53,47,0.08)]">
+                    {aiContent.packages.map((pkg) => {
+                      const isRec = pkg.tier === aiContent.recommended_tier;
+                      return (
+                        <tr key={pkg.tier} className={isRec ? 'bg-pastel-sage/25' : undefined}>
+                          <td className="border-r border-[rgba(55,53,47,0.08)] px-4 py-3 align-top">
+                            <p className="font-semibold text-ink-primary">{pkg.name}</p>
+                            <p className="font-mono text-xs text-ink-muted">
+                              Tier {pkg.tier}
+                              {isRec ? ' (Disarankan)' : ''}
+                            </p>
+                          </td>
+                          <td className="border-r border-[rgba(55,53,47,0.08)] px-4 py-3 align-top text-xs text-ink-secondary">
+                            <ul className="space-y-1">
+                              {pkg.deliverables.map((item) => (
+                                <li key={item}>- {item}</li>
+                              ))}
+                            </ul>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right align-top font-mono font-semibold tabular-nums text-ink-primary">
+                            Rp {idr.format(pkg.price_idr)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         ) : null}

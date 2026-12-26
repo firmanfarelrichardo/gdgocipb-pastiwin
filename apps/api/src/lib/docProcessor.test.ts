@@ -61,18 +61,24 @@ test('Mode 2: extractDocxPlaceholders handles split Word XML runs and renderFill
 });
 
 test('Mode 3 & Mode 1: renderProposalPdfBuffer creates valid PDF readable by extractPdfText', async () => {
+  const tinyPngDataUrl =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
   const pdfBuffer = await renderProposalPdfBuffer({
     sender: {
       businessName: 'Studio Digital Lampung',
       businessType: 'Pengembangan Perangkat Lunak',
       ownerName: 'Fayiz Akbar',
       contactInfo: '0812-0000-1111 | halo@studiodigital.id',
+      operatingRegion: 'Bandar Lampung',
+      logoDataUrl: tinyPngDataUrl,
     },
     partner: {
       companyName: 'Klinik Medika Sejahtera',
       category: 'Klinik Kesehatan',
       city: 'Bandar Lampung',
       address: 'Jl. Kartini No. 10, Bandar Lampung',
+      picName: 'dr. Hendra',
       qualificationScore: 86,
     },
     content: {
@@ -113,10 +119,12 @@ test('Mode 3 & Mode 1: renderProposalPdfBuffer creates valid PDF readable by ext
   assert.ok(pdfBuffer.length > 500);
   assert.ok(pdfBuffer.subarray(0, 5).toString('latin1').startsWith('%PDF'));
 
-  const extracted = await extractPdfText(pdfBuffer, 2000);
+  const extracted = await extractPdfText(pdfBuffer, 4000);
   assert.ok(extracted.includes('Studio Digital Lampung'));
   assert.ok(extracted.includes('Klinik Medika Sejahtera'));
   assert.ok(extracted.includes('Sistem Reservasi Online'));
+  assert.equal(extracted.includes('Skor Audit'), false);
+  assert.ok(extracted.includes('Hormat kami'));
 });
 
 test('extractPdfText rejects non-PDF buffer with 400 VALIDATION_ERROR', async () => {

@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  ImagePlus,
   KeyRound,
   Loader2,
   MessageSquareText,
@@ -24,8 +25,9 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -60,6 +62,46 @@ function ensureModelInList(models: readonly string[], current: string): string[]
     return [...models];
   }
   return [trimmed, ...models];
+}
+
+async function compressLogoToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar logo.'));
+    reader.onload = () => {
+      const src = typeof reader.result === 'string' ? reader.result : '';
+      if (!src) {
+        reject(new Error('Berkas gambar logo kosong.'));
+        return;
+      }
+
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Berkas bukan gambar PNG/JPG yang valid.'));
+      img.onload = () => {
+        const maxSide = 320;
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(src);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const outputMime = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        const dataUrl =
+          outputMime === 'image/jpeg'
+            ? canvas.toDataURL('image/jpeg', 0.88)
+            : canvas.toDataURL('image/png');
+        resolve(dataUrl);
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 const ROLE_OPTIONS: Array<{ id: BusinessRole; label: string }> = [
@@ -112,6 +154,8 @@ export function SettingsPage() {
     useState<CommunicationTone>('PROFESIONAL_HANGAT');
   const [knowledgeFacts, setKnowledgeFacts] = useState<string[]>([]);
   const [factDraft, setFactDraft] = useState('');
+  const [companyLogoDataUrl, setCompanyLogoDataUrl] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Tab 2: Persona & Memori Chat AI
   const [chatTone, setChatTone] = useState<ChatPersonaTone>('RAMAH_PROFESIONAL');
@@ -170,6 +214,7 @@ export function SettingsPage() {
       setBudgetOrOrderRange(ctx.budget_or_order_range);
       setCommunicationTone(ctx.communication_tone);
       setKnowledgeFacts(ctx.knowledge_facts ?? []);
+      setCompanyLogoDataUrl(ctx.company_logo_data_url ?? null);
     }
 
     const persona = workspace.chat_persona_config_json;
@@ -279,6 +324,34 @@ export function SettingsPage() {
     setByokError(null);
   };
 
+  const handleLogoFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+      toast.error('Format logo harus PNG, JPG, atau WebP.');
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error('Ukuran berkas logo maksimal 3 MB.');
+      return;
+    }
+    try {
+      const dataUrl = await compressLogoToDataUrl(file);
+      if (dataUrl.length > 380_000) {
+        toast.error('Logo terlalu besar setelah dikompresi. Gunakan gambar lebih sederhana.');
+        return;
+      }
+      setCompanyLogoDataUrl(dataUrl);
+      toast.success('Logo perusahaan siap disimpan. Klik Simpan Profil & Konteks AI.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal memproses gambar logo.');
+    } finally {
+      if (logoInputRef.current) {
+        logoInputRef.current.value = '';
+      }
+    }
+  };
+
   const handleSaveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!workspaceId) return;
@@ -307,6 +380,7 @@ export function SettingsPage() {
             budget_or_order_range: budgetOrOrderRange.trim(),
             communication_tone: communicationTone,
             knowledge_facts: nextFacts,
+            company_logo_data_url: companyLogoDataUrl,
           },
         },
         schema: WorkspaceSettingsResponseSchema,
@@ -581,6 +655,69 @@ export function SettingsPage() {
                       <p className="min-w-0 break-words">{profileError}</p>
                     </div>
                   ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(55,53,47,0.08)] pb-5">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[rgba(55,53,47,0.12)] bg-white p-1.5">
+                        {companyLogoDataUrl ? (
+                          <img
+                            src={companyLogoDataUrl}
+                            alt="Logo perusahaan"
+                            className="h-full w-full object-contain"
+                          />
+                        ) : (
+                          <ImagePlus
+                            className="h-5 w-5 text-ink-muted"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium text-ink-primary">
+                          Logo Perusahaan (Kop Proposal PDF)
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          Ditampilkan otomatis pada kop surat Proposal AI PDF (PNG/JPG, maks. 3 MB).
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => void handleLogoFileChange(e)}
+                        className="sr-only"
+                        aria-label="Unggah logo perusahaan"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={isSavingProfile}
+                        onClick={() => logoInputRef.current?.click()}
+                        className="rounded-full"
+                      >
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{companyLogoDataUrl ? 'Ganti Logo' : 'Unggah Logo'}</span>
+                      </Button>
+                      {companyLogoDataUrl ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isSavingProfile}
+                          onClick={() => setCompanyLogoDataUrl(null)}
+                          className="rounded-full text-ink-muted hover:text-status-dangerText"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Hapus</span>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="space-y-1.5">

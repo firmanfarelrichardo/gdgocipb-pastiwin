@@ -47,12 +47,32 @@ export const AiProposalPackageSchema = z.object({
 });
 export type AiProposalPackage = z.infer<typeof AiProposalPackageSchema>;
 
+export const AiProposalFeatureBenefitSchema = z.object({
+  feature: z.string().min(3),
+  benefit: z.string().min(3),
+});
+export type AiProposalFeatureBenefit = z.infer<typeof AiProposalFeatureBenefitSchema>;
+
+export const AiProposalScheduleItemSchema = z.object({
+  phase: z.string().min(2),
+  timeline: z.string().min(2),
+  deliverable: z.string().min(3),
+});
+export type AiProposalScheduleItem = z.infer<typeof AiProposalScheduleItemSchema>;
+
 export const AiProposalContentSchema = z.object({
   proposal_title: z.string().min(5),
+  executive_summary: z.string().min(20).optional(),
+  understanding_of_need: z.string().min(20).optional(),
+  solution_overview: z.string().min(20).optional(),
   identified_gaps: z.array(z.string().min(5)).min(2).max(4),
   proposed_solutions: z.array(z.string().min(5)).min(2).max(4),
+  feature_benefits: z.array(AiProposalFeatureBenefitSchema).min(2).max(6).optional(),
   packages: z.array(AiProposalPackageSchema).length(3),
   recommended_tier: AiProposalTierSchema,
+  proposed_schedule: z.array(AiProposalScheduleItemSchema).min(2).max(5).optional(),
+  terms_and_conditions: z.array(z.string().min(5)).min(2).max(5).optional(),
+  closing_statement: z.string().min(20).optional(),
 });
 export type AiProposalContent = z.infer<typeof AiProposalContentSchema>;
 
